@@ -39,6 +39,8 @@ export function defaultOrgConfig(): OrgConfig {
     managerHistoryDays: 60,
     purchaseExpenseTreatment: 'period',
     pinLength: 6,
+    adminUsesPassword: true,
+    adminPasswordMinLength: 10,
     managerCanReadCosts: true,
     invoiceTemplate: 'auto',
     pendingSortBy: 'age',

@@ -74,14 +74,41 @@ function phoneToEmail(phone: string): string {
 /**
  * Firebase requires at least six characters, so a 4-digit PIN is extended with
  * a fixed, non-secret suffix. This adds no security -- it is purely to satisfy
- * the minimum -- which is exactly why 6 is the default.
+ * the minimum -- which is exactly why 6 is the default, and why an owner should
+ * use a real password instead.
+ *
+ * Anything six characters or longer, PIN or password, passes through untouched.
  */
-function pinToPassword(pin: string): string {
-  return pin.length >= 6 ? pin : `${pin}::pin`
+function pinToPassword(secret: string): string {
+  return secret.length >= 6 ? secret : `${secret}::pin`
 }
 
 export function isValidPin(pin: string, length: number): boolean {
   return new RegExp(`^\\d{${length}}$`).test(pin)
+}
+
+export interface PasswordCheck {
+  ok: boolean
+  problem?: string
+}
+
+/**
+ * Length is what actually resists guessing, so it is the requirement. No
+ * symbol-and-capital rules: they push people towards Passw0rd! and away from
+ * the long memorable phrases that are genuinely stronger.
+ */
+export function checkPassword(password: string, minLength: number): PasswordCheck {
+  if (password.length < minLength) {
+    return { ok: false, problem: `Use at least ${minLength} characters.` }
+  }
+  if (/^\d+$/.test(password)) {
+    return { ok: false, problem: 'Digits alone are easy to guess. Add some words.' }
+  }
+  const weak = ['password', '12345678', 'qwerty', 'admin', 'stockbook']
+  if (weak.some((w) => password.toLowerCase().includes(w))) {
+    return { ok: false, problem: 'That contains a very common word. Pick something else.' }
+  }
+  return { ok: true }
 }
 
 export class AuthError extends Error {

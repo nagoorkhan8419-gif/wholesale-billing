@@ -11,16 +11,16 @@ import LanguageSwitch from '../../components/LanguageSwitch'
 import { useApp } from '../../store'
 import {
   AuthError,
+  checkPassword,
   createFirstOwner,
   isValidPhone,
-  isValidPin,
   needsBootstrap,
   signIn,
 } from '../../data/auth'
 
 export default function LoginScreen() {
   const org = useApp((s) => s.org)
-  const pinLength = org.pinLength || 6
+  const minLength = org.adminPasswordMinLength || 10
 
   const [mode, setMode] = useState<'checking' | 'signin' | 'setup'>('checking')
   const [phone, setPhone] = useState('')
@@ -40,8 +40,17 @@ export default function LoginScreen() {
   async function submit() {
     setError('')
     if (!isValidPhone(phone)) return setError('Enter a 10-digit phone number.')
-    if (!isValidPin(pin, pinLength)) return setError(`PIN must be ${pinLength} digits.`)
-    if (mode === 'setup' && !name.trim()) return setError('Enter the owner name.')
+
+    if (mode === 'setup') {
+      if (!name.trim()) return setError('Enter the owner name.')
+      // Setting up means creating the OWNER, so the password rule applies here.
+      const check = checkPassword(pin, minLength)
+      if (!check.ok) return setError(check.problem as string)
+    } else if (pin.length < 4) {
+      // Signing in, the role is not known yet, so this only rejects the obviously
+      // empty. Firebase decides whether the secret is actually right.
+      return setError('Enter your PIN or password.')
+    }
 
     setBusy(true)
     try {
@@ -92,14 +101,20 @@ export default function LoginScreen() {
           autoComplete="username"
         />
         <Input
-          label="PIN"
+          label={mode === 'setup' ? 'Owner password' : 'PIN or password'}
           type="password"
-          inputMode="numeric"
-          maxLength={pinLength}
+          // Setup creates an owner, so let them type a real password. Signing in
+          // accepts either, because the role is unknown until Firebase answers.
+          inputMode={mode === 'setup' ? 'text' : undefined}
           value={pin}
-          onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))}
-          placeholder={'•'.repeat(pinLength)}
-          autoComplete="current-password"
+          onChange={(e) => setPin(e.target.value)}
+          placeholder={mode === 'setup' ? 'a long phrase you will remember' : '••••••'}
+          autoComplete={mode === 'setup' ? 'new-password' : 'current-password'}
+          hint={
+            mode === 'setup'
+              ? `At least ${minLength} characters. Staff you add later sign in with a short PIN instead.`
+              : undefined
+          }
           error={error || undefined}
           onKeyDown={(e) => e.key === 'Enter' && submit()}
         />
@@ -114,7 +129,7 @@ export default function LoginScreen() {
 
         <p className="pt-1 text-center text-[13px] text-ink-3">
           {mode === 'setup'
-            ? 'This is the first account. It gets full access.'
+            ? 'This is the owner account. It can see every number in the business, so it takes a password rather than a PIN.'
             : 'Works offline once signed in'}
         </p>
       </div>

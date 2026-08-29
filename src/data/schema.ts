@@ -133,6 +133,17 @@ export interface OrgConfig {
   /** 4 is faster at the counter, 6 is meaningfully harder to shoulder-surf. */
   pinLength: 4 | 6
   /**
+   * Owners sign in with a full password rather than a numeric PIN.
+   *
+   * An owner account can read every number in the business and create other
+   * users, so a 6-digit PIN -- 10^6 guesses, shoulder-surfable at a counter --
+   * is the wrong control for it. Managers keep the PIN, because they type it
+   * dozens of times a day in front of customers and hold far less.
+   */
+  adminUsesPassword: boolean
+  /** Minimum length for an owner password. */
+  adminPasswordMinLength: number
+  /**
    * Whether a manager may READ item costs.
    *
    * A real trade-off, so it is a setting rather than a guess. Managers enter

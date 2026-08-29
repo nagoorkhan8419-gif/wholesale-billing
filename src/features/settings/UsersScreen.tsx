@@ -8,7 +8,13 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Button, Empty, Input, SectionLabel, Segmented, Sheet } from '../../components/ui'
-import { AuthError, createStaffUser, isValidPhone, nextSeriesPrefix } from '../../data/auth'
+import {
+  AuthError,
+  checkPassword,
+  createStaffUser,
+  isValidPhone,
+  nextSeriesPrefix,
+} from '../../data/auth'
 import { setUserActive, setUserRole } from '../../data/users'
 import { useApp } from '../../store'
 import type { Role } from '../../data/schema'
@@ -118,6 +124,7 @@ export default function UsersScreen() {
         open={addOpen}
         onClose={() => setAddOpen(false)}
         pinLength={org.pinLength}
+        passwordMinLength={org.adminPasswordMinLength || 10}
         usedPrefixes={users.map((u) => u.invoiceSeriesPrefix)}
       />
     </div>
@@ -128,17 +135,20 @@ function AddUserSheet({
   open,
   onClose,
   pinLength,
+  passwordMinLength,
   usedPrefixes,
 }: {
   open: boolean
   onClose: () => void
   pinLength: number
+  passwordMinLength: number
   usedPrefixes: string[]
 }) {
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
   const [pin, setPin] = useState('')
   const [role, setRole] = useState<Role>('manager')
+  // Switching role changes what the secret must look like, so clear it.
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
@@ -148,7 +158,13 @@ function AddUserSheet({
     setError('')
     if (!name.trim()) return setError('Enter a name.')
     if (!isValidPhone(phone)) return setError('Enter a 10-digit phone number.')
-    if (pin.length !== pinLength) return setError(`PIN must be ${pinLength} digits.`)
+
+    if (role === 'admin') {
+      const check = checkPassword(pin, passwordMinLength)
+      if (!check.ok) return setError(check.problem as string)
+    } else if (pin.length !== pinLength) {
+      return setError(`PIN must be ${pinLength} digits.`)
+    }
 
     setBusy(true)
     try {
@@ -175,7 +191,11 @@ function AddUserSheet({
       <div className="space-y-3 p-4">
         <Segmented<Role>
           value={role}
-          onChange={setRole}
+          onChange={(r) => {
+            setRole(r)
+            setPin('')
+            setError('')
+          }}
           options={[
             { value: 'manager', label: 'Manager' },
             { value: 'admin', label: 'Owner' },
@@ -190,21 +210,31 @@ function AddUserSheet({
           placeholder="97260 88410"
           hint="This is how they sign in"
         />
+        {/* An owner can read every number and mint users, so it takes a password. */}
         <Input
-          label={`PIN (${pinLength} digits)`}
-          inputMode="numeric"
-          maxLength={pinLength}
+          label={role === 'admin' ? 'Password' : `PIN (${pinLength} digits)`}
+          type="password"
+          inputMode={role === 'admin' ? 'text' : 'numeric'}
+          maxLength={role === 'admin' ? undefined : pinLength}
           value={pin}
-          onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))}
-          hint={`Their bills will be numbered ${prefix}-0001 onwards`}
+          onChange={(e) =>
+            setPin(role === 'admin' ? e.target.value : e.target.value.replace(/\D/g, ''))
+          }
+          autoComplete="new-password"
+          hint={
+            role === 'admin'
+              ? `At least ${passwordMinLength} characters. Bills numbered ${prefix}-0001 onwards.`
+              : `Their bills will be numbered ${prefix}-0001 onwards`
+          }
           error={error || undefined}
         />
         <Button className="w-full" onClick={submit} disabled={busy}>
           {busy ? 'Creating…' : 'Create user'}
         </Button>
         <p className="text-[12px] text-ink-3">
-          Tell them the PIN yourself — nothing is sent by SMS, so there is no cost and
-          nothing to intercept. They can change it after signing in.
+          Tell them the {role === 'admin' ? 'password' : 'PIN'} in person — nothing is sent
+          by SMS, so there is no cost and nothing to intercept. It is hashed by Firebase and
+          never stored in your data.
         </p>
       </div>
     </Sheet>
