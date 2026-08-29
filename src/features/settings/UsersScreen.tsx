@@ -16,11 +16,12 @@ import {
   nextSeriesPrefix,
 } from '../../data/auth'
 import { setUserActive, setUserRole } from '../../data/users'
-import { useApp } from '../../store'
+import { useApp, useT } from '../../store'
 import type { Role } from '../../data/schema'
 
 export default function UsersScreen() {
   const navigate = useNavigate()
+  const t = useT()
   const org = useApp((s) => s.org)
   const users = useApp((s) => s.users)
   const me = useApp((s) => s.profile)
@@ -34,7 +35,7 @@ export default function UsersScreen() {
     <div className="pb-8">
       <div className="flex items-center gap-3 border-b border-hairline bg-surface px-4 py-3">
         <button onClick={() => navigate(-1)} className="text-[15px] text-ink-2">←</button>
-        <div className="cond flex-1 text-[17px] font-bold text-ink">Users</div>
+        <div className="cond flex-1 text-[17px] font-bold text-ink">{t('user.title')}</div>
         <button onClick={() => setAddOpen(true)} className="text-[15px] text-accent">
           + Add
         </button>
@@ -42,7 +43,7 @@ export default function UsersScreen() {
 
       {sorted.length === 0 ? (
         <div className="p-4">
-          <Empty title="Just you so far" hint="Add a manager so someone else can bill." />
+          <Empty title={t('user.justYou')} hint={t('user.justYouHint')} />
         </div>
       ) : (
         sorted.map((u) => (
@@ -61,10 +62,10 @@ export default function UsersScreen() {
                 <div className="min-w-0">
                   <div className="truncate text-[15px] font-medium text-ink">
                     {u.displayName}
-                    {u.id === me?.id && <span className="text-[13px] text-ink-3"> · you</span>}
+                    {u.id === me?.id && <span className="text-[13px] text-ink-3"> · {t('user.you')}</span>}
                   </div>
                   <div className="text-[13px] text-ink-2">
-                    {u.email} · series {u.invoiceSeriesPrefix}
+                    {u.email} · {t('user.series')} {u.invoiceSeriesPrefix}
                   </div>
                 </div>
               </div>
@@ -87,8 +88,8 @@ export default function UsersScreen() {
                   value={u.role}
                   onChange={(role) => setUserRole(me.uid, u.uid, role)}
                   options={[
-                    { value: 'manager', label: 'Manager' },
-                    { value: 'admin', label: 'Owner' },
+                    { value: 'manager', label: t('dash.manager') },
+                    { value: 'admin', label: t('dash.owner') },
                   ]}
                 />
                 <button
@@ -99,7 +100,7 @@ export default function UsersScreen() {
                     color: u.active ? 'var(--text-2)' : 'var(--bad)',
                   }}
                 >
-                  {u.active ? 'Switch off' : 'Switched off'}
+                  {u.active ? t('user.switchOff') : t('user.switchedOff')}
                 </button>
               </div>
             )}
@@ -107,7 +108,7 @@ export default function UsersScreen() {
         ))
       )}
 
-      <SectionLabel>what each role sees</SectionLabel>
+      <SectionLabel>{t('user.whatEachRole')}</SectionLabel>
       <div className="px-4 text-[13px] text-ink-2">
         <p className="mb-2">
           <strong className="text-ink">Owner</strong> — everything: dashboard, profit,
@@ -144,6 +145,7 @@ function AddUserSheet({
   passwordMinLength: number
   usedPrefixes: string[]
 }) {
+  const t = useT()
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
   const [pin, setPin] = useState('')
@@ -187,7 +189,7 @@ function AddUserSheet({
   }
 
   return (
-    <Sheet open={open} onClose={onClose} title="Add a user">
+    <Sheet open={open} onClose={onClose} title={t('user.addUser')}>
       <div className="space-y-3 p-4">
         <Segmented<Role>
           value={role}
@@ -197,22 +199,22 @@ function AddUserSheet({
             setError('')
           }}
           options={[
-            { value: 'manager', label: 'Manager' },
-            { value: 'admin', label: 'Owner' },
+            { value: 'manager', label: t('dash.manager') },
+            { value: 'admin', label: t('dash.owner') },
           ]}
         />
-        <Input label="Name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Suresh Patel" />
+        <Input label={t('party.name')} value={name} onChange={(e) => setName(e.target.value)} placeholder="Suresh Patel" />
         <Input
-          label="Phone"
+          label={t('form.phone')}
           inputMode="numeric"
           value={phone}
           onChange={(e) => setPhone(e.target.value)}
           placeholder="97260 88410"
-          hint="This is how they sign in"
+          hint={t('user.howTheySignIn')}
         />
         {/* An owner can read every number and mint users, so it takes a password. */}
         <Input
-          label={role === 'admin' ? 'Password' : `PIN (${pinLength} digits)`}
+          label={role === 'admin' ? t('user.password') : `${t('login.pin')} (${pinLength})`}
           type="password"
           inputMode={role === 'admin' ? 'text' : 'numeric'}
           maxLength={role === 'admin' ? undefined : pinLength}
@@ -229,7 +231,7 @@ function AddUserSheet({
           error={error || undefined}
         />
         <Button className="w-full" onClick={submit} disabled={busy}>
-          {busy ? 'Creating…' : 'Create user'}
+          {busy ? '…' : t('user.createUser')}
         </Button>
         <p className="text-[12px] text-ink-3">
           Tell them the {role === 'admin' ? 'password' : 'PIN'} in person — nothing is sent

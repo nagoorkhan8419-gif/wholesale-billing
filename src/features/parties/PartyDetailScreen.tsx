@@ -8,12 +8,13 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { Button, Empty, Sheet } from '../../components/ui'
 import { formatMoney, toPaise } from '../../lib/money'
 import { ageEntries, recordPayment, watchPartyLedger } from '../../data/parties'
-import { useApp, useBalanceOf } from '../../store'
+import { useApp, useBalanceOf, useT } from '../../store'
 import type { LedgerEntry, Paise, PaymentMode } from '../../data/schema'
 
 export default function PartyDetailScreen() {
   const { id } = useParams()
   const navigate = useNavigate()
+  const t = useT()
   const org = useApp((s) => s.org)
   const parties = useApp((s) => s.parties)
   const balanceOf = useBalanceOf()
@@ -39,7 +40,7 @@ export default function PartyDetailScreen() {
     return Math.floor((Date.now() - oldest) / 86_400_000)
   }, [entries, isSupplier])
 
-  if (!party) return <Empty title="Party not found" />
+  if (!party) return <Empty title={t('misc.notFound')} />
 
   // A running balance read top-down is what a paper ledger shows.
   let running = balance
@@ -70,7 +71,7 @@ export default function PartyDetailScreen() {
       <div className="grid grid-cols-2 gap-3 p-4">
         <div className="card p-3.5">
           <div className="text-[11px] tracking-wide text-ink-3 uppercase">
-            {isSupplier ? 'You owe' : 'Owes you'}
+            {isSupplier ? t('party.youOwe') : t('party.owesYou')}
           </div>
           <div className="cond tabular text-[24px] font-bold text-ink">
             {money(Math.abs(balance))}
@@ -80,16 +81,16 @@ export default function PartyDetailScreen() {
           )}
         </div>
         <div className="card p-3.5">
-          <div className="text-[11px] tracking-wide text-ink-3 uppercase">Entries</div>
+          <div className="text-[11px] tracking-wide text-ink-3 uppercase">{t('party.entries')}</div>
           <div className="cond tabular text-[24px] font-bold text-ink">{entries.length}</div>
-          <div className="text-[12px] text-ink-2">in the ledger</div>
+          <div className="text-[12px] text-ink-2">{t('party.inLedger')}</div>
         </div>
       </div>
 
-      <div className="px-4 pb-2 text-[12px] tracking-wide text-ink-3 uppercase">ledger</div>
+      <div className="px-4 pb-2 text-[12px] tracking-wide text-ink-3 uppercase">{t('party.ledger')}</div>
       {rows.length === 0 ? (
         <div className="px-4">
-          <Empty title="Nothing yet" hint="Bills and payments will show here." />
+          <Empty title={t('party.nothingYet')} hint={t('party.billsShowHere')} />
         </div>
       ) : (
         rows.map(({ entry, balanceAfter }) => {
@@ -122,14 +123,14 @@ export default function PartyDetailScreen() {
 
       <div className="flex gap-2 px-4 pt-4">
         <Button className="flex-1" onClick={() => setPayOpen(true)}>
-          {isSupplier ? 'Pay supplier' : 'Take payment'}
+          {isSupplier ? t('party.paySupplier') : t('party.takePayment')}
         </Button>
         <Button
           className="flex-1"
           variant="ghost"
           onClick={() => navigate(isSupplier ? '/purchase' : '/bill')}
         >
-          New bill
+          {t('party.newBill')}
         </Button>
       </div>
 
@@ -184,6 +185,7 @@ export function TakePaymentSheet({
   owed: Paise
   direction: 'in' | 'out'
 }) {
+  const t = useT()
   const org = useApp((s) => s.org)
   const profile = useApp((s) => s.profile)
   const accounts = useApp((s) => s.accounts)
@@ -227,12 +229,12 @@ export function TakePaymentSheet({
   }
 
   return (
-    <Sheet open={open} onClose={onClose} title={direction === 'in' ? 'Take payment' : 'Pay supplier'}>
+    <Sheet open={open} onClose={onClose} title={direction === 'in' ? t('party.takePayment') : t('party.paySupplier')}>
       <div className="space-y-3 p-4">
         <div className="flex items-baseline justify-between">
           <span className="text-[15px] text-ink">{partyName}</span>
           <span className="text-[13px] text-ink-2">
-            {direction === 'in' ? 'Owes' : 'You owe'}{' '}
+            {direction === 'in' ? t('party.owesYou') : t('party.youOwe')}{' '}
             <strong className="tabular text-ink">{money(owed)}</strong>
           </span>
         </div>
@@ -253,7 +255,7 @@ export function TakePaymentSheet({
               onClick={() => setAmount(v)}
               className="flex-1 rounded-lg bg-sunken py-2.5 text-[14px] text-ink"
             >
-              {i === 0 && v === owed ? 'Full' : money(v)}
+              {i === 0 && v === owed ? t('action.full') : money(v)}
             </button>
           ))}
         </div>
@@ -292,7 +294,7 @@ export function TakePaymentSheet({
         <input
           value={note}
           onChange={(e) => setNote(e.target.value)}
-          placeholder="Note (optional) — e.g. collected at shop"
+          placeholder={t('party.noteOptional')}
           className="w-full rounded-lg border border-hairline bg-surface px-3 py-2.5 text-[14px] text-ink outline-none focus:border-accent"
         />
 

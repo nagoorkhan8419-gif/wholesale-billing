@@ -12,7 +12,7 @@ import { Button, SectionLabel } from '../../components/ui'
 import { formatMoney } from '../../lib/money'
 import { stockValue } from '../../data/items'
 import { slugSegment } from '../../lib/variants'
-import { useApp, useCostOf } from '../../store'
+import { useApp, useCostOf, useT } from '../../store'
 import {
   backupIsStale,
   canShareFiles,
@@ -23,6 +23,7 @@ import {
 
 export default function BackupScreen() {
   const navigate = useNavigate()
+  const t = useT()
   const state = useApp()
   const costOf = useCostOf()
   const [done, setDone] = useState('')
@@ -124,7 +125,7 @@ export default function BackupScreen() {
     <div className="pb-8">
       <div className="flex items-center gap-3 border-b border-hairline bg-surface px-4 py-3">
         <button onClick={() => navigate(-1)} className="text-[15px] text-ink-2">←</button>
-        <div className="cond flex-1 text-[17px] font-bold text-ink">Backup &amp; export</div>
+        <div className="cond flex-1 text-[17px] font-bold text-ink">{t('backup.title')}</div>
       </div>
 
       {pendingWrites && (
@@ -143,34 +144,51 @@ export default function BackupScreen() {
           style={{ background: 'var(--warn-wash)', color: 'var(--warn)' }}
         >
           {staleDays === null
-            ? 'You have never taken a backup on this device.'
+            ? t('backup.never')
             : `Last backup was ${staleDays} days ago.`}{' '}
-          A free cloud plan is not a backup — keep a copy you own.
+          {t('backup.notABackup')}
         </div>
       )}
 
-      <SectionLabel>everything, as one file</SectionLabel>
+      <SectionLabel>{t('backup.everything')}</SectionLabel>
       <div className="space-y-2 px-4">
+        {/*
+          * Named for the destination in both cases. On a phone this opens the
+          * share sheet with Drive in it; on a desktop, where no share sheet
+          * exists, it downloads and says plainly what to do next -- rather than
+          * quietly relabelling itself and looking like the feature is missing.
+          */}
         <Button className="w-full" onClick={exportJson}>
-          {shareable ? 'Back up to Google Drive' : 'Download full backup (JSON)'}
+          {t('backup.toDrive')}
         </Button>
         <p className="text-[12px] text-ink-3">
           {shareable
-            ? 'Opens your phone\'s share sheet — choose Drive (or any app) to keep the file off this device. Every product, party, bill, account and expense.'
-            : 'Every product, party, bill, account and expense currently on this device. Keep it somewhere that is not this phone.'}
+            ? 'Opens the share sheet — choose Drive to keep the file off this device.'
+            : 'This computer has no share sheet, so the file downloads instead. Drop it into Google Drive afterwards.'}{' '}
+          Every product, party, bill, account and expense.
         </p>
+        {!shareable && (
+          <a
+            href="https://drive.google.com/drive/my-drive"
+            target="_blank"
+            rel="noreferrer"
+            className="block py-1 text-[13px] text-accent"
+          >
+            Open Google Drive →
+          </a>
+        )}
       </div>
 
-      <SectionLabel>spreadsheets</SectionLabel>
+      <SectionLabel>{t('backup.spreadsheets')}</SectionLabel>
       <div className="space-y-2 px-4">
         <Button variant="ghost" className="w-full" onClick={exportStockCsv}>
-          Stock by colour &amp; size (CSV)
+          {t('backup.stockCsv')} (CSV)
         </Button>
         <Button variant="ghost" className="w-full" onClick={exportPartiesCsv}>
-          Customers &amp; suppliers (CSV)
+          {t('backup.partiesCsv')} (CSV)
         </Button>
         <Button variant="ghost" className="w-full" onClick={exportBillsCsv}>
-          Sale bills (CSV)
+          {t('backup.billsCsv')} (CSV)
         </Button>
       </div>
 

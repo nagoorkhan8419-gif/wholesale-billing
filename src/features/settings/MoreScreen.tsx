@@ -2,34 +2,35 @@ import { useNavigate } from 'react-router-dom'
 import { Button, SectionLabel } from '../../components/ui'
 import { can } from '../../data/users'
 import { signOut } from '../../data/auth'
-import { useApp } from '../../store'
+import { useApp, useT } from '../../store'
 
 /** The manager's "Me" tab and the owner's "More" tab are the same screen with
  *  a different list -- the entries an owner sees simply are not built into the
  *  manager's list. */
 export default function MoreScreen() {
   const navigate = useNavigate()
+  const t = useT()
   const profile = useApp((s) => s.profile)
   const org = useApp((s) => s.org)
   const sync = useApp((s) => s.sync)
   const isAdmin = can.viewDashboard(profile)
 
   const adminLinks = [
-    { to: '/parties', label: 'Customers & suppliers' },
-    { to: '/purchases', label: 'Purchase bills' },
-    { to: '/accounts', label: 'Accounts & cash' },
-    { to: '/expenses', label: 'Expenses' },
-    { to: '/import', label: 'Import from a sheet' },
-    { to: '/backup', label: 'Backup & export' },
-    { to: '/users', label: 'Users & roles' },
-    { to: '/settings', label: 'Settings' },
+    { to: '/parties', label: t('more.parties') },
+    { to: '/purchases', label: t('more.purchaseBills') },
+    { to: '/accounts', label: t('more.accounts') },
+    { to: '/expenses', label: t('exp.title') },
+    { to: '/import', label: t('more.import') },
+    { to: '/backup', label: t('more.backup') },
+    { to: '/users', label: t('more.users') },
+    { to: '/settings', label: t('more.settings') },
   ]
   const managerLinks = [
-    { to: '/bill', label: 'New sale bill' },
-    { to: '/purchase', label: 'New purchase bill' },
-    { to: '/purchases', label: 'Purchase bills' },
-    { to: '/parties', label: 'Customers & suppliers' },
-    { to: '/stock/new', label: 'Add a product' },
+    { to: '/bill', label: t('bill.newSale') },
+    { to: '/purchase', label: t('bill.newPurchase') },
+    { to: '/purchases', label: t('more.purchaseBills') },
+    { to: '/parties', label: t('more.parties') },
+    { to: '/stock/new', label: t('mgr.addProduct') },
   ]
 
   return (
@@ -37,11 +38,11 @@ export default function MoreScreen() {
       <div className="bg-surface px-4 py-4">
         <div className="cond text-[20px] font-bold text-ink">{profile?.displayName}</div>
         <div className="text-[13px] text-ink-2">
-          {isAdmin ? 'Owner' : 'Manager'} · {org.name}
+          {isAdmin ? t('dash.owner') : t('dash.manager')} · {org.name}
         </div>
       </div>
 
-      <SectionLabel>go to</SectionLabel>
+      <SectionLabel>{t('misc.goTo')}</SectionLabel>
       {(isAdmin ? adminLinks : managerLinks).map((l) => (
         <button
           key={l.to}
@@ -55,21 +56,20 @@ export default function MoreScreen() {
 
       {!isAdmin && (
         <p className="px-4 py-4 text-[13px] text-ink-3">
-          Dashboard, profit, margins, stock value, shop-wide totals, expenses and
-          accounts are the owner's. Those screens are not part of your app.
+          {t('more.notYours')}
         </p>
       )}
 
-      <SectionLabel>this device</SectionLabel>
+      <SectionLabel>{t('misc.thisDevice')}</SectionLabel>
       <div className="px-4 text-[13px] text-ink-2">
         <div className="py-1">
-          Sync: {sync === 'synced' ? 'everything uploaded' : 'saved here, waiting to upload'}
+          {t('sync.synced')}: {sync === 'synced' ? t('more.syncAll') : t('more.syncPending')}
         </div>
       </div>
 
       <div className="px-4 pt-6">
         <Button variant="ghost" className="w-full" onClick={() => signOut()}>
-          Sign out
+          {t('action.signOut')}
         </Button>
       </div>
     </div>

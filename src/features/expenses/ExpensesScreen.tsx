@@ -7,7 +7,7 @@ import { Button, Empty, Input, Segmented, Select, Sheet } from '../../components
 import { formatMoney, toPaise } from '../../lib/money'
 import { monthKeyOf } from '../../data/base'
 import { EXPENSE_SCOPES, recordExpense, recurringTemplate } from '../../data/expenses'
-import { useApp } from '../../store'
+import { useApp, useT } from '../../store'
 import type { ExpenseScope, Paise } from '../../data/schema'
 
 const SCOPE_COLOR: Record<ExpenseScope, string> = {
@@ -19,6 +19,7 @@ const SCOPE_COLOR: Record<ExpenseScope, string> = {
 type Filter = 'all' | ExpenseScope
 
 export default function ExpensesScreen() {
+  const t = useT()
   const org = useApp((s) => s.org)
   const expenses = useApp((s) => s.expenses)
   const profile = useApp((s) => s.profile)
@@ -51,7 +52,7 @@ export default function ExpensesScreen() {
     <div className="pb-6">
       <div className="bg-surface px-4 py-4">
         <div className="text-[11px] tracking-wide text-ink-3 uppercase">
-          This month · {monthExpenses.length} entries
+          {t('dash.thisMonth')} · {monthExpenses.length} {t('exp.entries')}
         </div>
         <div className="cond tabular text-[30px] font-bold text-ink">{money(monthTotal)}</div>
         {topCategories.length > 0 && (
@@ -66,17 +67,17 @@ export default function ExpensesScreen() {
           value={filter}
           onChange={setFilter}
           options={[
-            { value: 'all', label: 'All' },
-            { value: 'purchase', label: `On a bill ${counts.purchase}` },
-            { value: 'monthly', label: `Monthly ${counts.monthly}` },
-            { value: 'misc', label: `Misc ${counts.misc}` },
+            { value: 'all', label: t('stock.all') },
+            { value: 'purchase', label: `${t('exp.onABill')} ${counts.purchase}` },
+            { value: 'monthly', label: `${t('exp.monthly')} ${counts.monthly}` },
+            { value: 'misc', label: `${t('exp.misc')} ${counts.misc}` },
           ]}
         />
       </div>
 
       {shown.length === 0 ? (
         <div className="px-4">
-          <Empty title="No expenses recorded" hint="Freight, rent, salary, packing — anything that leaves an account." />
+          <Empty title={t('exp.none')} hint={t('exp.noneHint')} />
         </div>
       ) : (
         shown.map((e) => (
@@ -103,10 +104,10 @@ export default function ExpensesScreen() {
 
       <div className="px-4 pt-4">
         <Button className="w-full" onClick={() => setAddOpen(true)}>
-          + Add expense
+          {t('exp.addExpense')}
         </Button>
         <p className="mt-2 text-center text-[12px] text-ink-3">
-          A note is required — three months later nobody remembers a small amount.
+          {t('exp.noteRequired')}
         </p>
       </div>
 
@@ -116,6 +117,7 @@ export default function ExpensesScreen() {
 }
 
 function AddExpenseSheet({ open, onClose, uid }: { open: boolean; onClose: () => void; uid: string }) {
+  const t = useT()
   const accounts = useApp((s) => s.accounts)
   const expenses = useApp((s) => s.expenses)
   const purchases = useApp((s) => s.purchases)
@@ -143,7 +145,7 @@ function AddExpenseSheet({ open, onClose, uid }: { open: boolean; onClose: () =>
   )
 
   return (
-    <Sheet open={open} onClose={onClose} title="Add expense">
+    <Sheet open={open} onClose={onClose} title={t('exp.addExpense')}>
       <div className="space-y-3 p-4">
         <Segmented<ExpenseScope>
           value={scope}
@@ -153,33 +155,33 @@ function AddExpenseSheet({ open, onClose, uid }: { open: boolean; onClose: () =>
 
         {scope === 'monthly' && templates.length > 0 && (
           <div className="flex flex-wrap gap-1.5">
-            {templates.map((t) => (
+            {templates.map((tpl) => (
               <button
-                key={t.category}
+                key={tpl.category}
                 onClick={() => {
-                  setCategory(t.category)
-                  setAmount(t.amount)
-                  setNote(t.note)
+                  setCategory(tpl.category)
+                  setAmount(tpl.amount)
+                  setNote(tpl.note)
                 }}
                 className="rounded-lg bg-sunken px-2.5 py-1.5 text-[13px] text-ink-2"
               >
-                repeat {t.category}
+                {t('exp.repeat')} {tpl.category}
               </button>
             ))}
           </div>
         )}
 
-        <Input label="What for" value={category} onChange={(e) => setCategory(e.target.value)} placeholder="Tempo freight" />
+        <Input label={t('form.whatFor')} value={category} onChange={(e) => setCategory(e.target.value)} placeholder="Tempo freight" />
         <Input
-          label="Amount"
+          label={t('form.amount')}
           inputMode="decimal"
           value={amount ? amount / 100 : ''}
           onChange={(e) => setAmount(toPaise(e.target.value))}
         />
 
         {scope === 'purchase' && purchases.length > 0 && (
-          <Select label="On which purchase bill" value={billId} onChange={(e) => setBillId(e.target.value)}>
-            <option value="">Not linked</option>
+          <Select label={t('exp.onWhichBill')} value={billId} onChange={(e) => setBillId(e.target.value)}>
+            <option value="">{t('exp.notLinked')}</option>
             {purchases.slice(0, 30).map((b) => (
               <option key={b.id} value={b.id}>
                 {b.billNo} · {b.partyName}
@@ -189,7 +191,7 @@ function AddExpenseSheet({ open, onClose, uid }: { open: boolean; onClose: () =>
         )}
 
         {accounts.length > 0 && (
-          <Select label="Paid from" value={effectiveAccount} onChange={(e) => setAccountId(e.target.value)}>
+          <Select label={t('form.paidFrom')} value={effectiveAccount} onChange={(e) => setAccountId(e.target.value)}>
             {accounts.map((a) => (
               <option key={a.id} value={a.id}>
                 {a.name}
@@ -199,11 +201,11 @@ function AddExpenseSheet({ open, onClose, uid }: { open: boolean; onClose: () =>
         )}
 
         <Input
-          label="Note"
+          label={t('form.note')}
           value={note}
           onChange={(e) => setNote(e.target.value)}
           placeholder="Driver paid cash at godown"
-          hint="Required — this is what you will read later"
+          hint={t('form.required')}
           error={error || undefined}
         />
 
@@ -231,7 +233,7 @@ function AddExpenseSheet({ open, onClose, uid }: { open: boolean; onClose: () =>
             }
           }}
         >
-          Save expense
+          {t('exp.saveExpense')}
         </Button>
       </div>
     </Sheet>

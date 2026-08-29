@@ -9,9 +9,10 @@ import { formatMoney, toPaise } from '../../lib/money'
 import { db } from '../../lib/firebase'
 import { ACCOUNT_KINDS, cashInHand, createAccount, transfer } from '../../data/accounts'
 import { COL, type AccountKind, type AccountTxn, type Paise } from '../../data/schema'
-import { useApp, useAccountBalance } from '../../store'
+import { useApp, useAccountBalance, useT } from '../../store'
 
 export default function AccountsScreen() {
+  const t = useT()
   const org = useApp((s) => s.org)
   const accounts = useApp((s) => s.accounts)
   const accountBalances = useApp((s) => s.accountBalances)
@@ -49,7 +50,7 @@ export default function AccountsScreen() {
   return (
     <div className="pb-6">
       <div className="bg-surface px-4 py-4">
-        <div className="text-[11px] tracking-wide text-ink-3 uppercase">Cash in hand</div>
+        <div className="text-[11px] tracking-wide text-ink-3 uppercase">{t('dash.cashInHand')}</div>
         <div className="cond tabular text-[30px] font-bold text-ink">{money(cash)}</div>
         {todayNet !== 0 && (
           <div
@@ -62,13 +63,13 @@ export default function AccountsScreen() {
         )}
       </div>
 
-      <SectionLabel>accounts</SectionLabel>
+      <SectionLabel>{t('acct.accounts')}</SectionLabel>
       {accounts.length === 0 ? (
         <div className="px-4">
           <Empty
-            title="No accounts yet"
-            hint="Add at least a cash box — every payment has to land somewhere."
-            action={<Button onClick={() => setAddOpen(true)}>Add account</Button>}
+            title={t('acct.noAccounts')}
+            hint={t('acct.noAccountsHint')}
+            action={<Button onClick={() => setAddOpen(true)}>{t('acct.addAccount')}</Button>}
           />
         </div>
       ) : (
@@ -94,20 +95,20 @@ export default function AccountsScreen() {
       {accounts.length > 0 && (
         <div className="flex gap-2 px-4 pt-4">
           <Button className="flex-1" variant="ghost" onClick={() => setAddOpen(true)}>
-            + Account
+            {t('acct.addAccount')}
           </Button>
           {accounts.length > 1 && (
             <Button className="flex-1" variant="ghost" onClick={() => setTransferOpen(true)}>
-              Transfer
+              {t('acct.transfer')}
             </Button>
           )}
         </div>
       )}
 
-      <SectionLabel>today's movement</SectionLabel>
+      <SectionLabel>{t('acct.todaysMovement')}</SectionLabel>
       {txns.length === 0 ? (
         <div className="px-4">
-          <Empty title="Nothing moved today" />
+          <Empty title={t('acct.nothingToday')} />
         </div>
       ) : (
         txns.map((t) => (
@@ -152,16 +153,17 @@ function describeTxn(t: AccountTxn): string {
 }
 
 function AddAccountSheet({ open, onClose, uid }: { open: boolean; onClose: () => void; uid: string }) {
+  const t = useT()
   const accounts = useApp((s) => s.accounts)
   const [name, setName] = useState('')
   const [kind, setKind] = useState<AccountKind>('cash')
   const [opening, setOpening] = useState<Paise>(0)
 
   return (
-    <Sheet open={open} onClose={onClose} title="Add account">
+    <Sheet open={open} onClose={onClose} title={t('acct.addAccount')}>
       <div className="space-y-3 p-4">
-        <Input label="Name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Cash box" />
-        <Select label="Kind" value={kind} onChange={(e) => setKind(e.target.value as AccountKind)}>
+        <Input label={t('party.name')} value={name} onChange={(e) => setName(e.target.value)} placeholder="Cash box" />
+        <Select label={t('acct.kind')} value={kind} onChange={(e) => setKind(e.target.value as AccountKind)}>
           {ACCOUNT_KINDS.map((k) => (
             <option key={k.value} value={k.value}>
               {k.label}
@@ -169,7 +171,7 @@ function AddAccountSheet({ open, onClose, uid }: { open: boolean; onClose: () =>
           ))}
         </Select>
         <Input
-          label="Opening balance"
+          label={t('acct.openingBalance')}
           inputMode="decimal"
           value={opening ? opening / 100 : ''}
           onChange={(e) => setOpening(toPaise(e.target.value))}
@@ -190,7 +192,7 @@ function AddAccountSheet({ open, onClose, uid }: { open: boolean; onClose: () =>
             onClose()
           }}
         >
-          Add account
+          {t('acct.addAccount')}
         </Button>
       </div>
     </Sheet>
@@ -198,6 +200,7 @@ function AddAccountSheet({ open, onClose, uid }: { open: boolean; onClose: () =>
 }
 
 function TransferSheet({ open, onClose, uid }: { open: boolean; onClose: () => void; uid: string }) {
+  const t = useT()
   const org = useApp((s) => s.org)
   const accounts = useApp((s) => s.accounts)
   const balanceOf = useAccountBalance()
@@ -210,16 +213,16 @@ function TransferSheet({ open, onClose, uid }: { open: boolean; onClose: () => v
   const toId = to || accounts[1]?.id || ''
 
   return (
-    <Sheet open={open} onClose={onClose} title="Transfer between accounts">
+    <Sheet open={open} onClose={onClose} title={t('acct.transferBetween')}>
       <div className="space-y-3 p-4">
-        <Select label="From" value={fromId} onChange={(e) => setFrom(e.target.value)}>
+        <Select label={t('form.from')} value={fromId} onChange={(e) => setFrom(e.target.value)}>
           {accounts.map((a) => (
             <option key={a.id} value={a.id}>
               {a.name} · {formatMoney(balanceOf(a.id), org.currencySymbol)}
             </option>
           ))}
         </Select>
-        <Select label="To" value={toId} onChange={(e) => setTo(e.target.value)}>
+        <Select label={t('form.to')} value={toId} onChange={(e) => setTo(e.target.value)}>
           {accounts.map((a) => (
             <option key={a.id} value={a.id}>
               {a.name}
@@ -227,7 +230,7 @@ function TransferSheet({ open, onClose, uid }: { open: boolean; onClose: () => v
           ))}
         </Select>
         <Input
-          label="Amount"
+          label={t('form.amount')}
           inputMode="decimal"
           value={amount ? amount / 100 : ''}
           onChange={(e) => setAmount(toPaise(e.target.value))}
@@ -247,7 +250,7 @@ function TransferSheet({ open, onClose, uid }: { open: boolean; onClose: () => v
             }
           }}
         >
-          Transfer
+          {t('acct.transfer')}
         </Button>
       </div>
     </Sheet>

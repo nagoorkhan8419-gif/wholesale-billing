@@ -3,6 +3,7 @@ import { formatMoney } from '../../lib/money'
 import { slugSegment } from '../../lib/variants'
 import { Empty, Input, Sheet } from '../../components/ui'
 import type { Item, Party, PartyType } from '../../data/schema'
+import { useT } from '../../store'
 
 /** Substring match over the in-memory catalog -- no query, so it works offline. */
 export function ProductPicker({
@@ -17,6 +18,7 @@ export function ProductPicker({
   onPick: (item: Item) => void
 }) {
   const [q, setQ] = useState('')
+  const t = useT()
 
   const results = useMemo(() => {
     const needle = q.trim().toLowerCase()
@@ -43,12 +45,16 @@ export function ProductPicker({
         autoFocus
         value={q}
         onChange={(e) => setQ(e.target.value)}
-        placeholder="Search product…"
+        placeholder={t('bill.searchProduct')}
       />
-      {!q && <div className="mt-3 mb-1 text-[12px] tracking-wide text-ink-3 uppercase">recent</div>}
+      {!q && (
+        <div className="mt-3 mb-1 text-[12px] tracking-wide text-ink-3 uppercase">
+          {t('bill.recent')}
+        </div>
+      )}
       <div className="mt-2 space-y-1.5">
         {results.length === 0 ? (
-          <Empty title="No product matches" hint="Check the spelling, or add it from Stock." />
+          <Empty title={t('prod.nothingMatches')} hint={t('stock.searchPlaceholder')} />
         ) : (
           results.map((item) => (
             <button
@@ -131,6 +137,7 @@ export function PartyPicker({
   onPick: (party: Party) => void
 }) {
   const [q, setQ] = useState('')
+  const t = useT()
   const list = parties
     .filter((p) => p.type === type || p.type === 'both')
     .filter((p) => {
@@ -143,19 +150,19 @@ export function PartyPicker({
     })
 
   return (
-    <Sheet open={open} onClose={onClose} title={type === 'customer' ? 'Customer' : 'Supplier'}>
+    <Sheet open={open} onClose={onClose} title={type === 'customer' ? t('party.customer') : t('party.supplier')}>
       <div className="p-4">
         <Input
           autoFocus
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="Name or phone"
+          placeholder={t('party.searchPlaceholder')}
         />
       </div>
       <div className="border-t border-hairline">
         {list.length === 0 ? (
           <div className="p-4">
-            <Empty title="Nobody matches" hint="Add them from the Parties screen first." />
+            <Empty title={t('party.noneYet')} />
           </div>
         ) : (
           list.map((p) => {

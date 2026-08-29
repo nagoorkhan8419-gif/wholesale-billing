@@ -180,7 +180,7 @@ export default function BillScreen({ direction }: { direction: Direction }) {
         </button>
         {party && (
           <button onClick={() => setModeOpen(true)} className="text-[13px] text-ink-2">
-            Entry
+            {t('bill.entry')}
           </button>
         )}
       </div>
@@ -196,7 +196,7 @@ export default function BillScreen({ direction }: { direction: Direction }) {
           <input
             value={supplierBillNo}
             onChange={(e) => setSupplierBillNo(e.target.value)}
-            placeholder="supplier's bill no."
+            placeholder={t('bill.supplierBillNo')}
             className="w-40 rounded-md border border-hairline bg-surface px-2 py-1 text-right text-[13px] text-ink outline-none focus:border-accent"
           />
         </div>
@@ -247,7 +247,7 @@ export default function BillScreen({ direction }: { direction: Direction }) {
                 </div>
               </div>
               <button onClick={draft.clearItem} className="text-[13px] text-accent">
-                Change
+                {t('action.change')}
               </button>
             </div>
 
@@ -384,15 +384,15 @@ export default function BillScreen({ direction }: { direction: Direction }) {
         onPick={setParty}
       />
 
-      <Sheet open={modeOpen} onClose={() => setModeOpen(false)} title="How to type a line">
+      <Sheet open={modeOpen} onClose={() => setModeOpen(false)} title={t('bill.howToType')}>
         <div className="space-y-4 p-4">
           <Segmented<LineEntryMode>
             value={entryMode}
             onChange={(v) => setPrefs({ lineEntryMode: v })}
             options={[
-              { value: 'pad', label: 'Size pad' },
-              { value: 'grid', label: 'Grid' },
-              { value: 'shorthand', label: 'Typing' },
+              { value: 'pad', label: t('bill.sizePad') },
+              { value: 'grid', label: t('bill.grid') },
+              { value: 'shorthand', label: t('bill.typing') },
             ]}
           />
           <p className="text-[13px] text-ink-2">
@@ -410,7 +410,7 @@ export default function BillScreen({ direction }: { direction: Direction }) {
 
       {!costsReadable && isSale && profile?.role === 'manager' && (
         <div className="no-print px-4 py-1 text-[11px] text-ink-3">
-          Margin for these bills is filled in by the owner.
+          {t('bill.marginByOwner')}
         </div>
       )}
     </div>
@@ -470,6 +470,7 @@ function ReviewStep(props: {
 }) {
   const { direction, lines, totals, party } = props
   const isSale = direction === 'sale'
+  const t = useT()
   const org = useApp((s) => s.org)
   const profile = useApp((s) => s.profile)
   const accounts = useApp((s) => s.accounts)
@@ -605,7 +606,7 @@ function ReviewStep(props: {
         ))}
 
         <div className="space-y-1.5 bg-surface px-4 py-3 text-[14px]">
-          <TotalRow label="Taxable" value={money(totals.subTotal)} />
+          <TotalRow label={t('bill.taxable')} value={money(totals.subTotal)} />
           {totals.cgst > 0 && (
             <>
               <TotalRow label="CGST" value={money(totals.cgst)} />
@@ -614,11 +615,11 @@ function ReviewStep(props: {
           )}
           {totals.igst > 0 && <TotalRow label="IGST" value={money(totals.igst)} />}
           {totals.roundOff !== 0 && (
-            <TotalRow label="Round off" value={money(totals.roundOff)} />
+            <TotalRow label={t('bill.roundOff')} value={money(totals.roundOff)} />
           )}
           <div className="flex justify-between border-t border-hairline pt-2">
             <span className="cond text-[16px] font-bold text-ink">
-              {isSale ? 'Bill total' : `Payable to ${party?.name ?? ''}`}
+              {isSale ? t('bill.billTotal') : `${t('dash.payable')} · ${party?.name ?? ''}`}
             </span>
             <span className="cond tabular text-[19px] font-bold text-ink">
               {money(totals.grandTotal)}
@@ -628,7 +629,7 @@ function ReviewStep(props: {
 
         <div className="mt-2 bg-surface px-4 py-3">
           <div className="mb-2 text-[12px] tracking-wide text-ink-3 uppercase">
-            {isSale ? 'payment now' : 'paid now'} · optional
+            {t('bill.paymentNow')}
           </div>
           <div className="flex gap-2">
             <input
@@ -642,7 +643,7 @@ function ReviewStep(props: {
               onClick={() => setPaid(totals.grandTotal)}
               className="rounded-lg bg-sunken px-4 text-[14px] text-ink-2"
             >
-              Full
+              {t('action.full')}
             </button>
           </div>
 
@@ -678,7 +679,7 @@ function ReviewStep(props: {
           )}
 
           <div className="mt-2 flex justify-between text-[14px]">
-            <span className="text-ink-2">Stays pending</span>
+            <span className="text-ink-2">{t('bill.staysPending')}</span>
             <span className="tabular font-medium text-ink">{money(pending)}</span>
           </div>
         </div>
@@ -693,7 +694,7 @@ function ReviewStep(props: {
           onClick={save}
           disabled={saving || (paid > 0 && !accountId)}
         >
-          {paid > 0 && !accountId ? 'Add an account first' : saving ? 'Saving…' : 'Save'}
+          {paid > 0 && !accountId ? t('acct.noAccounts') : saving ? '…' : t('action.save')}
         </Button>
       </div>
     </div>
@@ -723,6 +724,7 @@ function SavedConfirmation(props: {
   pending: string
   onDone: () => void
 }) {
+  const t = useT()
   const sync = useApp((s) => s.sync)
   const offline = sync !== 'synced'
 
@@ -733,7 +735,7 @@ function SavedConfirmation(props: {
         style={{ background: 'var(--flow-in-wash)', color: 'var(--flow-in)' }}
       >
         <div className="text-[15px] font-medium">
-          ✓ {props.isSale ? 'Bill' : 'Purchase'} #{props.no} saved
+          ✓ #{props.no} {t('bill.saved')}
         </div>
         <p className="mt-1 text-[13px] opacity-90">
           Saved on this phone. It is counted in your stock
@@ -753,20 +755,20 @@ function SavedConfirmation(props: {
 
       <div className="card space-y-2 p-4 text-[14px]">
         <div className="flex justify-between">
-          <span className="text-ink-2">Bill total</span>
+          <span className="text-ink-2">{t('bill.billTotal')}</span>
           <span className="tabular font-medium text-ink">{props.total}</span>
         </div>
         <div className="flex justify-between">
-          <span className="text-ink-2">Paid</span>
+          <span className="text-ink-2">{t('bill.paid')}</span>
           <span className="tabular text-ink">{props.paid}</span>
         </div>
         <div className="flex justify-between">
-          <span className="text-ink-2">Pending</span>
+          <span className="text-ink-2">{t('bill.pending')}</span>
           <span className="tabular font-medium text-ink">{props.pending}</span>
         </div>
       </div>
 
-      <Button onClick={props.onDone}>Done</Button>
+      <Button onClick={props.onDone}>{t('action.done')}</Button>
     </div>
   )
 }

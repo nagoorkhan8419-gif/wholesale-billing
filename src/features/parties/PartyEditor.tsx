@@ -3,13 +3,14 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Button, Input, Select } from '../../components/ui'
 import { toPaise } from '../../lib/money'
 import { createParty, updateParty } from '../../data/parties'
-import { useApp } from '../../store'
+import { useApp, useT } from '../../store'
 import type { PartyType } from '../../data/schema'
 
 export default function PartyEditor() {
   const { id } = useParams()
   const [params] = useSearchParams()
   const navigate = useNavigate()
+  const t = useT()
   const org = useApp((s) => s.org)
   const profile = useApp((s) => s.profile)
   const parties = useApp((s) => s.parties)
@@ -59,43 +60,47 @@ export default function PartyEditor() {
       <div className="flex items-center gap-3 border-b border-hairline bg-surface px-4 py-3">
         <button onClick={() => navigate(-1)} className="text-[15px] text-ink-2">←</button>
         <div className="cond flex-1 text-[17px] font-bold text-ink">
-          {existing ? existing.name : `New ${type}`}
+          {existing
+            ? existing.name
+            : type === 'supplier'
+              ? t('party.newSupplier')
+              : t('party.newCustomer')}
         </div>
       </div>
 
       <div className="space-y-3 p-4">
         {!existing && (
-          <Select label="Type" value={type} onChange={(e) => setType(e.target.value as PartyType)}>
-            <option value="customer">Customer</option>
-            <option value="supplier">Supplier</option>
-            <option value="both">Both</option>
+          <Select label={t('form.type')} value={type} onChange={(e) => setType(e.target.value as PartyType)}>
+            <option value="customer">{t('party.customer')}</option>
+            <option value="supplier">{t('party.supplier')}</option>
+            <option value="both">{t('party.both')}</option>
           </Select>
         )}
-        <Input label="Name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Ramesh Textiles" />
-        <Input label="Phone" inputMode="numeric" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="98240 33111" />
-        <Input label="Address" value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Ring Road, Surat" />
+        <Input label={t('party.name')} value={name} onChange={(e) => setName(e.target.value)} placeholder="Ramesh Textiles" />
+        <Input label={t('form.phone')} inputMode="numeric" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="98240 33111" />
+        <Input label={t('party.address')} value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Ring Road, Surat" />
         {org.gstEnabled && (
           <div className="grid grid-cols-2 gap-3">
-            <Input label="GSTIN" value={gstin} onChange={(e) => setGstin(e.target.value.toUpperCase())} placeholder="24AAFCR5678K1Z9" />
+            <Input label={t('party.gstin')} value={gstin} onChange={(e) => setGstin(e.target.value.toUpperCase())} placeholder="24AAFCR5678K1Z9" />
             <Input
-              label="State code"
+              label={t('party.stateCode')}
               value={stateCode}
               onChange={(e) => setStateCode(e.target.value)}
-              hint="same state = CGST+SGST"
+              hint={t('party.sameState')}
             />
           </div>
         )}
         {!existing && (
           <Input
-            label={type === 'supplier' ? 'Opening — we owe them' : 'Opening — they owe us'}
+            label={type === 'supplier' ? t('party.openingOwe') : t('party.openingOwed')}
             inputMode="decimal"
             value={opening ? opening / 100 : ''}
             onChange={(e) => setOpening(toPaise(e.target.value))}
-            hint="Leave blank if starting fresh"
+            hint={t('party.startFresh')}
           />
         )}
         <Button className="w-full" onClick={save} disabled={busy || !name.trim()}>
-          {busy ? 'Saving…' : 'Save'}
+          {busy ? '…' : t('action.save')}
         </Button>
       </div>
     </div>

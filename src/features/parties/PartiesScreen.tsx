@@ -3,11 +3,12 @@ import { useNavigate } from 'react-router-dom'
 import { Button, Empty, Input, Segmented } from '../../components/ui'
 import { formatMoney } from '../../lib/money'
 import { can } from '../../data/users'
-import { useApp, useBalanceOf } from '../../store'
+import { useApp, useBalanceOf, useT } from '../../store'
 import type { PartyType } from '../../data/schema'
 
 export default function PartiesScreen() {
   const navigate = useNavigate()
+  const t = useT()
   const org = useApp((s) => s.org)
   const parties = useApp((s) => s.parties)
   const profile = useApp((s) => s.profile)
@@ -44,12 +45,12 @@ export default function PartiesScreen() {
             value={tab}
             onChange={setTab}
             options={[
-              { value: 'customer', label: `Customers ${counts.customer}` },
-              { value: 'supplier', label: `Suppliers ${counts.supplier}` },
+              { value: 'customer', label: `${t('party.customers')} ${counts.customer}` },
+              { value: 'supplier', label: `${t('party.suppliers')} ${counts.supplier}` },
             ]}
           />
         )}
-        <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Name or phone" />
+        <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('party.searchPlaceholder')} />
       </div>
 
       {list.length === 0 ? (

@@ -14,12 +14,13 @@ import { slugSegment } from '../../lib/variants'
 import { createItem, updateItem } from '../../data/items'
 import { saveItemCost } from '../../data/costs'
 import { can } from '../../data/users'
-import { useApp } from '../../store'
+import { useApp, useT } from '../../store'
 import type { Paise } from '../../data/schema'
 
 export default function ProductEditor() {
   const { id } = useParams()
   const navigate = useNavigate()
+  const t = useT()
   const org = useApp((s) => s.org)
   const items = useApp((s) => s.items)
   const costs = useApp((s) => s.costs)
@@ -120,34 +121,36 @@ export default function ProductEditor() {
           ←
         </button>
         <div className="cond flex-1 text-[17px] font-bold text-ink">
-          {existing ? existing.name : 'New product'}
+          {existing ? existing.name : t('stock.newProduct')}
         </div>
       </div>
 
       <div className="space-y-3 p-4">
-        <Input label="Product name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Cotton Shirt" />
+        <Input label={t('stock.productName')} value={name} onChange={(e) => setName(e.target.value)} placeholder="Cotton Shirt" />
         <div className="grid grid-cols-2 gap-3">
-          <Input label="SKU" value={sku} onChange={(e) => setSku(e.target.value)} placeholder="auto" />
-          <Input label="Reorder level" inputMode="numeric" value={reorder || ''} onChange={(e) => setReorder(Number(e.target.value.replace(/\D/g, '')) || 0)} hint="per combination" />
+          <Input label={t('prod.sku')} value={sku} onChange={(e) => setSku(e.target.value)} placeholder="auto" />
+          <Input label={t('stock.reorderLevel')} inputMode="numeric" value={reorder || ''} onChange={(e) => setReorder(Number(e.target.value.replace(/\D/g, '')) || 0)} hint={t('prod.perCombination')} />
         </div>
         {org.gstEnabled && (
           <div className="grid grid-cols-2 gap-3">
-            <Input label="HSN / SAC" value={hsn} onChange={(e) => setHsn(e.target.value)} placeholder="6205" />
-            <Input label="GST %" inputMode="decimal" value={gstPct} onChange={(e) => setGstPct(Number(e.target.value) || 0)} />
+            <Input label={t('prod.hsn')} value={hsn} onChange={(e) => setHsn(e.target.value)} placeholder="6205" />
+            <Input label={t('prod.gstPct')} inputMode="decimal" value={gstPct} onChange={(e) => setGstPct(Number(e.target.value) || 0)} />
           </div>
         )}
         <div className="grid grid-cols-2 gap-3">
           {showCost && (
-            <Input label="Default cost" inputMode="decimal" value={cost ? cost / 100 : ''} onChange={(e) => setCost(toPaise(e.target.value))} />
+            <Input label={t('stock.defaultCost')} inputMode="decimal" value={cost ? cost / 100 : ''} onChange={(e) => setCost(toPaise(e.target.value))} />
           )}
-          <Input label="Default rate" inputMode="decimal" value={rate ? rate / 100 : ''} onChange={(e) => setRate(toPaise(e.target.value))} />
+          <Input label={t('stock.defaultRate')} inputMode="decimal" value={rate ? rate / 100 : ''} onChange={(e) => setRate(toPaise(e.target.value))} />
         </div>
         {org.gstEnabled && (
-          <Toggle checked={inclusive} onChange={setInclusive} label="Rate includes GST" hint="Wholesale rates are usually quoted inclusive" />
+          <Toggle checked={inclusive} onChange={setInclusive} label={t('prod.rateIncludesGst')} hint={t('prod.rateIncludesHint')} />
         )}
       </div>
 
-      <SectionLabel>Colours · {colors.length}</SectionLabel>
+      <SectionLabel>
+        {t('stock.colours')} · {colors.length}
+      </SectionLabel>
       <div className="px-4">
         <div className="mb-2 flex flex-wrap gap-1.5">
           {colors.map((c) => (
@@ -167,7 +170,7 @@ export default function ProductEditor() {
                 setNewColor('')
               }
             }}
-            placeholder="Add a colour"
+            placeholder={t('prod.addColour')}
             className="flex-1 rounded-lg border border-hairline bg-surface px-3 py-2.5 text-ink outline-none focus:border-accent"
           />
           <Button
@@ -179,7 +182,7 @@ export default function ProductEditor() {
               }
             }}
           >
-            Add
+            {t('action.add')}
           </Button>
         </div>
         {colorSuggestions.length > 0 && (
@@ -197,7 +200,9 @@ export default function ProductEditor() {
         )}
       </div>
 
-      <SectionLabel>Sizes · {sizes.length}</SectionLabel>
+      <SectionLabel>
+        {t('stock.sizes')} · {sizes.length}
+      </SectionLabel>
       <div className="px-4">
         <div className="mb-2 flex flex-wrap gap-1.5">
           {sizes.map((s) => (
@@ -224,12 +229,11 @@ export default function ProductEditor() {
       {combinations > 0 && (
         <>
           <SectionLabel>
-            {combinations} combinations, one rate
+            {combinations} {t('prod.combinations')}
           </SectionLabel>
           <div className="px-4">
             <p className="mb-3 text-[13px] text-ink-2">
-              Every colour × size inherits {formatMoney(rate, org.currencySymbol)}. Add an
-              exception only where the price actually differs — nothing else needs a row.
+              {t('prod.inheritHint')}
             </p>
             {Object.entries(overrides).map(([key, value]) => (
               <div key={key} className="mb-1.5 flex items-center gap-2 rounded-lg border border-hairline bg-surface px-3 py-2">
@@ -258,7 +262,7 @@ export default function ProductEditor() {
           onClick={save}
           disabled={busy || !name.trim() || colors.length === 0 || sizes.length === 0}
         >
-          {busy ? 'Saving…' : 'Save product'}
+          {busy ? '…' : t('stock.saveProduct')}
         </Button>
       </div>
     </div>
@@ -281,13 +285,14 @@ function ExceptionAdder({
   sizes: string[]
   onAdd: (key: string, value: Paise) => void
 }) {
+  const t = useT()
   const [scope, setScope] = useState('')
   const [amount, setAmount] = useState<Paise>(0)
 
   return (
     <div className="mt-2 flex gap-2">
       <Select value={scope} onChange={(e) => setScope(e.target.value)} className="flex-1">
-        <option value="">Price exception for…</option>
+        <option value="">{t('prod.priceException')}</option>
         {sizes.map((s) => (
           <option key={`s-${s}`} value={`__${slugSegment(s)}`}>
             {s} · all colours
