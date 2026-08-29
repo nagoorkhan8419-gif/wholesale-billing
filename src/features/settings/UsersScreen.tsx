@@ -1,0 +1,212 @@
+/**
+ * Who can use this app.
+ *
+ * There is no server to invite people from, so the owner creates accounts
+ * directly. Each new user gets their own invoice series prefix, which is what
+ * makes offline bill numbering collision-free without any coordination.
+ */
+import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { Button, Empty, Input, SectionLabel, Segmented, Sheet } from '../../components/ui'
+import { AuthError, createStaffUser, isValidPhone, nextSeriesPrefix } from '../../data/auth'
+import { setUserActive, setUserRole } from '../../data/users'
+import { useApp } from '../../store'
+import type { Role } from '../../data/schema'
+
+export default function UsersScreen() {
+  const navigate = useNavigate()
+  const org = useApp((s) => s.org)
+  const users = useApp((s) => s.users)
+  const me = useApp((s) => s.profile)
+  const [addOpen, setAddOpen] = useState(false)
+
+  const sorted = [...users].sort((a, b) =>
+    a.role === b.role ? a.displayName.localeCompare(b.displayName) : a.role === 'admin' ? -1 : 1,
+  )
+
+  return (
+    <div className="pb-8">
+      <div className="flex items-center gap-3 border-b border-hairline bg-surface px-4 py-3">
+        <button onClick={() => navigate(-1)} className="text-[15px] text-ink-2">←</button>
+        <div className="cond flex-1 text-[17px] font-bold text-ink">Users</div>
+        <button onClick={() => setAddOpen(true)} className="text-[15px] text-accent">
+          + Add
+        </button>
+      </div>
+
+      {sorted.length === 0 ? (
+        <div className="p-4">
+          <Empty title="Just you so far" hint="Add a manager so someone else can bill." />
+        </div>
+      ) : (
+        sorted.map((u) => (
+          <div key={u.id} className="border-b border-hairline bg-surface px-4 py-3.5">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex min-w-0 items-center gap-3">
+                <span
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[13px] font-medium"
+                  style={{
+                    background: u.role === 'admin' ? 'var(--brand-deep)' : 'var(--bg-sunken)',
+                    color: u.role === 'admin' ? '#fff' : 'var(--text-2)',
+                  }}
+                >
+                  {u.displayName.slice(0, 2).toUpperCase()}
+                </span>
+                <div className="min-w-0">
+                  <div className="truncate text-[15px] font-medium text-ink">
+                    {u.displayName}
+                    {u.id === me?.id && <span className="text-[13px] text-ink-3"> · you</span>}
+                  </div>
+                  <div className="text-[13px] text-ink-2">
+                    {u.email} · series {u.invoiceSeriesPrefix}
+                  </div>
+                </div>
+              </div>
+              <span
+                className="shrink-0 rounded-md px-2 py-1 text-[11px] font-medium tracking-wide uppercase"
+                style={{
+                  background: u.role === 'admin' ? 'var(--accent-wash)' : 'var(--bg-sunken)',
+                  color: u.role === 'admin' ? 'var(--accent)' : 'var(--text-2)',
+                }}
+              >
+                {u.role === 'admin' ? 'Owner' : 'Manager'}
+              </span>
+            </div>
+
+            {/* You cannot demote or switch off your own account and lock yourself out. */}
+            {u.id !== me?.id && me && (
+              <div className="mt-2.5 flex gap-2">
+                <Segmented<Role>
+                  className="flex-1"
+                  value={u.role}
+                  onChange={(role) => setUserRole(me.uid, u.uid, role)}
+                  options={[
+                    { value: 'manager', label: 'Manager' },
+                    { value: 'admin', label: 'Owner' },
+                  ]}
+                />
+                <button
+                  onClick={() => setUserActive(me.uid, u.uid, !u.active)}
+                  className="rounded-lg px-3 text-[13px]"
+                  style={{
+                    background: u.active ? 'var(--bg-sunken)' : 'var(--bad-wash)',
+                    color: u.active ? 'var(--text-2)' : 'var(--bad)',
+                  }}
+                >
+                  {u.active ? 'Switch off' : 'Switched off'}
+                </button>
+              </div>
+            )}
+          </div>
+        ))
+      )}
+
+      <SectionLabel>what each role sees</SectionLabel>
+      <div className="px-4 text-[13px] text-ink-2">
+        <p className="mb-2">
+          <strong className="text-ink">Owner</strong> — everything: dashboard, profit,
+          margins, stock value, accounts, expenses, settings and every bill.
+        </p>
+        <p>
+          <strong className="text-ink">Manager</strong> — sale bills, purchase bills, stock
+          and products, what each customer owes, and collecting payments. No shop-wide
+          totals, no profit, no accounts, no settings.
+        </p>
+      </div>
+
+      <AddUserSheet
+        open={addOpen}
+        onClose={() => setAddOpen(false)}
+        pinLength={org.pinLength}
+        usedPrefixes={users.map((u) => u.invoiceSeriesPrefix)}
+      />
+    </div>
+  )
+}
+
+function AddUserSheet({
+  open,
+  onClose,
+  pinLength,
+  usedPrefixes,
+}: {
+  open: boolean
+  onClose: () => void
+  pinLength: number
+  usedPrefixes: string[]
+}) {
+  const [name, setName] = useState('')
+  const [phone, setPhone] = useState('')
+  const [pin, setPin] = useState('')
+  const [role, setRole] = useState<Role>('manager')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+
+  const prefix = nextSeriesPrefix(usedPrefixes)
+
+  async function submit() {
+    setError('')
+    if (!name.trim()) return setError('Enter a name.')
+    if (!isValidPhone(phone)) return setError('Enter a 10-digit phone number.')
+    if (pin.length !== pinLength) return setError(`PIN must be ${pinLength} digits.`)
+
+    setBusy(true)
+    try {
+      await createStaffUser({
+        phone,
+        pin,
+        displayName: name.trim(),
+        role,
+        seriesPrefix: prefix,
+      })
+      setName('')
+      setPhone('')
+      setPin('')
+      onClose()
+    } catch (e) {
+      setError(e instanceof AuthError ? e.message : 'Could not create the user.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Sheet open={open} onClose={onClose} title="Add a user">
+      <div className="space-y-3 p-4">
+        <Segmented<Role>
+          value={role}
+          onChange={setRole}
+          options={[
+            { value: 'manager', label: 'Manager' },
+            { value: 'admin', label: 'Owner' },
+          ]}
+        />
+        <Input label="Name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Suresh Patel" />
+        <Input
+          label="Phone"
+          inputMode="numeric"
+          value={phone}
+          onChange={(e) => setPhone(e.target.value)}
+          placeholder="97260 88410"
+          hint="This is how they sign in"
+        />
+        <Input
+          label={`PIN (${pinLength} digits)`}
+          inputMode="numeric"
+          maxLength={pinLength}
+          value={pin}
+          onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))}
+          hint={`Their bills will be numbered ${prefix}-0001 onwards`}
+          error={error || undefined}
+        />
+        <Button className="w-full" onClick={submit} disabled={busy}>
+          {busy ? 'Creating…' : 'Create user'}
+        </Button>
+        <p className="text-[12px] text-ink-3">
+          Tell them the PIN yourself — nothing is sent by SMS, so there is no cost and
+          nothing to intercept. They can change it after signing in.
+        </p>
+      </div>
+    </Sheet>
+  )
+}

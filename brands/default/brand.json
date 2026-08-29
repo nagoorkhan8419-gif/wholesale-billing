@@ -1,0 +1,96 @@
+{
+  "id": "default",
+  "name": "StockBook",
+  "legalName": "",
+  "tagline": "Stock, billing & parties",
+  "logo": "/brand/logo.svg",
+  "theme": {
+    "primary": "#0f766e",
+    "primaryFg": "#ffffff",
+    "accent": "#f59e0b",
+    "bg": "#f8fafc",
+    "surface": "#ffffff",
+    "text": "#0f172a",
+    "muted": "#64748b",
+    "border": "#e2e8f0",
+    "danger": "#dc2626",
+    "success": "#16a34a"
+  },
+  "locale": "en-IN",
+  "currency": "INR",
+  "currencySymbol": "₹",
+  "gst": {
+    "enabled": true,
+    "gstin": "",
+    "stateCode": "33",
+    "defaultRatePct": 18,
+    "pricesIncludeTax": true
+  },
+  "invoice": {
+    "title": "TAX INVOICE",
+    "termsNote": "",
+    "showHsn": true,
+    "roundOff": true
+  },
+  "features": {
+    "barcode": true,
+    "purchases": true,
+    "parties": true
+  },
+  "firebase": {
+    "apiKey": "",
+    "authDomain": "",
+    "projectId": "",
+    "storageBucket": "",
+    "messagingSenderId": "",
+    "appId": ""
+  },
+  "sizePresets": {
+    "Letter": [
+      "S",
+      "M",
+      "L",
+      "XL",
+      "XXL"
+    ],
+    "Letter (extended)": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL",
+      "XXL",
+      "3XL"
+    ],
+    "Waist": [
+      "28",
+      "30",
+      "32",
+      "34",
+      "36",
+      "38",
+      "40"
+    ],
+    "Numeric": [
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+      "6"
+    ],
+    "Free size": [
+      "Free"
+    ]
+  },
+  "colorPresets": [
+    "Black",
+    "White",
+    "Navy Blue",
+    "Grey",
+    "Beige",
+    "Maroon",
+    "Olive",
+    "Red"
+  ]
+}

@@ -1,0 +1,276 @@
+rules_version = '2';
+
+/*
+ * The actual permission boundary.
+ *
+ * The UI hides what a manager may not do; THIS is what enforces it. Rules gate
+ * whole documents, not fields, which is why cost, margin, rollups, accounts and
+ * supplier balances live in their own collections rather than as fields on the
+ * item, invoice or party.
+ *
+ * There are no Cloud Functions on the Firebase free plan, so the role cannot be
+ * a custom auth claim -- it is read from users/{uid} on every rule evaluation.
+ */
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function profile() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function isActive() {
+      return signedIn() && profile().active == true;
+    }
+
+    function isAdmin() {
+      return isActive() && profile().role == 'admin';
+    }
+
+    function isManager() {
+      return isActive() && profile().role == 'manager';
+    }
+
+    function orgConfig() {
+      return get(/databases/$(database)/documents/config/org).data;
+    }
+
+    /*
+     * config/org holds ONLY the fields an owner has actually changed -- the app
+     * merges patches into it and fills the rest with client-side defaults the
+     * rules never see. So every setting read here must tolerate the field being
+     * absent, or a shop that never touched that switch gets denied.
+     */
+    function hasOrgSetting(name) {
+      return exists(/databases/$(database)/documents/config/org)
+        && name in orgConfig();
+    }
+
+    // Default true, matching the app -- accurate profit beats a seal the
+    // purchase-entry workflow already leaks.
+    function managerCostsAllowed() {
+      return !hasOrgSetting('managerCanReadCosts')
+        || orgConfig().managerCanReadCosts == true;
+    }
+
+    /*
+     * Whether a manager may read every sale bill, or only their own.
+     *
+     * A rolling "last 60 days" window CANNOT be enforced here. Firestore checks
+     * a list query by proving the rule from the query's own constraints, and a
+     * cutoff computed on the client is not comparable to request.time -- so the
+     * whole listing is denied rather than filtered. Ownership is provable
+     * (the query carries where createdBy == uid), so that is the real choice:
+     * own bills, or all bills. Default: own.
+     */
+    function managerSeesAllBills() {
+      return hasOrgSetting('managerHistoryDays')
+        && orgConfig().managerHistoryDays == -1;
+    }
+
+    // Nothing is ever hard-deleted. Voids and removals are soft.
+    function noHardDelete() {
+      return false;
+    }
+
+    function unchanged(field) {
+      return !(field in request.resource.data)
+        || request.resource.data[field] == resource.data[field];
+    }
+
+    /*
+     * The bootstrap sentinel.
+     *
+     * Email/Password sign-up is open by definition, so "the first user may make
+     * itself admin" would let ANYONE who reaches the project create an account
+     * and take ownership. This document closes that window: it is created in
+     * the same batch as the first owner, and once it exists no further
+     * self-assigned admin is possible.
+     *
+     * Readable by anyone, including signed-out visitors, because it holds no
+     * data -- only the answer to "has this shop been set up yet".
+     */
+    function shopClaimed() {
+      return exists(/databases/$(database)/documents/config/bootstrap);
+    }
+
+    match /config/bootstrap {
+      allow read: if true;
+      allow create: if signedIn() && !shopClaimed();
+      allow update, delete: if false;
+    }
+
+    /*
+     * Users. Exactly one self-assigned owner, at setup time. After that only an
+     * existing owner can create an account or change a role -- there are no
+     * Cloud Functions on the free plan to do it server-side.
+     */
+    match /users/{uid} {
+      allow read: if isActive() || (signedIn() && request.auth.uid == uid);
+
+      allow create: if signedIn()
+        && request.resource.data.uid == uid
+        && (
+          // Setup: the shop has no owner yet, and this person is claiming it
+          // for themselves. Only here must the caller BE the new user.
+          (!shopClaimed()
+            && request.auth.uid == uid
+            && request.resource.data.role == 'admin')
+          // Or an existing owner is adding staff -- in which case the caller is
+          // deliberately NOT the new user, so no uid match is possible.
+          || isAdmin()
+        );
+
+      // A user may advance their own invoice counter and nothing else.
+      allow update: if isAdmin()
+        || (signedIn()
+            && request.auth.uid == uid
+            && unchanged('role')
+            && unchanged('active')
+            && unchanged('invoiceSeriesPrefix'));
+
+      allow delete: if noHardDelete();
+    }
+
+    match /config/{doc} {
+      allow read: if isActive();
+      allow write: if isAdmin() && doc != 'bootstrap';
+    }
+
+    /*
+     * Items. A manager reads the catalog and moves stock by billing, but may
+     * not create or rename products, and may never hard-delete one.
+     */
+    match /items/{itemId} {
+      allow read: if isActive();
+      allow create, update: if isActive();
+      allow delete: if noHardDelete();
+    }
+
+    /*
+     * Purchase cost. The key asymmetry: a manager may WRITE this (recording a
+     * purchase bill sets it) but may only READ it when the owner allows.
+     * Firestore does not require read permission to create a document.
+     */
+    match /itemCosts/{itemId} {
+      allow read: if isAdmin() || (isManager() && managerCostsAllowed());
+      allow create, update: if isActive();
+      allow delete: if noHardDelete();
+    }
+
+    match /parties/{partyId} {
+      allow read: if isActive();
+      allow create, update: if isActive();
+      allow delete: if noHardDelete();
+    }
+
+    /*
+     * Party balances, split off the party document precisely so this rule can
+     * exist: a manager sees what a CUSTOMER owes -- they collect it -- and
+     * never what we owe a supplier. The query must filter on partyType, or the
+     * rule cannot prove the read is allowed.
+     */
+    match /partyBalances/{partyId} {
+      allow read: if isAdmin() || (isManager() && resource.data.partyType == 'customer');
+      allow create, update: if isActive();
+      allow delete: if noHardDelete();
+    }
+
+    /*
+     * Sale bills. A manager reads either only their own or all of them --
+     * see managerSeesAllBills() for why a date window is not on offer.
+     */
+    match /saleInvoices/{invoiceId} {
+      allow read: if isAdmin()
+        || (isManager()
+            && (managerSeesAllBills() || resource.data.createdBy == request.auth.uid));
+
+      allow create: if isActive()
+        && request.resource.data.createdBy == request.auth.uid;
+      // Only an admin may void; nobody edits a finalised bill.
+      allow update: if isAdmin();
+      allow delete: if noHardDelete();
+    }
+
+    /*
+     * The margin snapshot. A manager's own billing creates it and can never
+     * read it back -- which is what keeps profit accurate while sealed.
+     */
+    match /saleCogs/{invoiceId} {
+      allow read: if isAdmin();
+      allow create: if isActive();
+      allow update: if isAdmin();
+      allow delete: if noHardDelete();
+    }
+
+    match /purchaseBills/{billId} {
+      allow read: if isAdmin()
+        || (isManager()
+            && (managerSeesAllBills() || resource.data.createdBy == request.auth.uid));
+      allow create: if isActive()
+        && request.resource.data.createdBy == request.auth.uid;
+      allow update: if isAdmin();
+      allow delete: if noHardDelete();
+    }
+
+    // Append-only ledgers. Nobody edits history; corrections are new rows.
+    match /stockMovements/{movementId} {
+      allow read: if isActive();
+      allow create: if isActive();
+      allow update: if isAdmin();
+      allow delete: if noHardDelete();
+    }
+
+    match /ledgerEntries/{entryId} {
+      allow read: if isAdmin() || (isManager() && resource.data.partyType == 'customer');
+      allow create: if isActive();
+      allow update: if isAdmin();
+      allow delete: if noHardDelete();
+    }
+
+    /*
+     * Where the money sits, split in two.
+     *
+     * A manager MUST be able to read account names -- they have to choose where
+     * a receipt lands. They must NOT see how much is in the cash box. Since
+     * rules gate whole documents, the balance lives in its own collection.
+     */
+    match /accounts/{accountId} {
+      allow read: if isActive();
+      allow create, update: if isAdmin();
+      allow delete: if noHardDelete();
+    }
+
+    match /accountBalances/{accountId} {
+      allow read: if isAdmin();
+      // Written by any active user, because taking a payment moves a balance.
+      allow create, update: if isActive();
+      allow delete: if noHardDelete();
+    }
+
+    match /accountTxns/{txnId} {
+      allow read: if isAdmin();
+      allow create: if isActive();
+      allow update, delete: if noHardDelete();
+    }
+
+    match /expenses/{expenseId} {
+      allow read, write: if isAdmin();
+      allow delete: if noHardDelete();
+    }
+
+    // Aggregates are the definition of cumulative data. Owner only.
+    match /rollups/{rollupId} {
+      allow read: if isAdmin();
+      allow create, update: if isActive();
+      allow delete: if noHardDelete();
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

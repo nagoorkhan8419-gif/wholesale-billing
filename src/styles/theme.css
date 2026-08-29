@@ -1,0 +1,271 @@
+@import 'tailwindcss';
+
+/*
+ * The design's token layer, verbatim.
+ *
+ * Every colour in the app resolves through these names. Nothing hardcodes a
+ * hex, which is what lets Settings re-value --accent and repaint both themes,
+ * and what lets a second brand ship without touching a component.
+ */
+:root {
+  --font-sans: 'Roboto', system-ui, sans-serif;
+  --font-cond: 'Roboto Condensed', 'Roboto', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  --bg-canvas: #eef1f6;
+  --bg-app: #f4f6fa;
+  --bg-surface: #ffffff;
+  --bg-sunken: #e9edf3;
+  --bg-key: #ffffff;
+  --bg-key-alt: #e4e9f0;
+
+  --text-1: #1b2534;
+  --text-2: #5c6e88;
+  --text-3: #8c9bb1;
+  --text-inv: #ffffff;
+
+  --border: #dbe2ec;
+  --border-strong: #b6c2d2;
+
+  --accent: #0059d6;
+  --accent-press: #0047ab;
+  --accent-wash: #eaf2ff;
+  --accent-ink: #ffffff;
+  --brand-deep: #3c229d;
+
+  /* Direction of money: green pulls in on a sale, amber pushes out on a purchase. */
+  --flow-in: #0f7a4a;
+  --flow-in-wash: #e4f5ec;
+  --flow-out: #a85200;
+  --flow-out-wash: #fdeedc;
+
+  --ok: #29a01e;
+  --ok-wash: #e9f7e7;
+  --warn: #8a6d00;
+  --warn-wash: #fff8d6;
+  --bad: #b61919;
+  --bad-wash: #fde7e7;
+
+  /* Four-step stock heat: out, low, ok, deep. */
+  --heat-0: #f6d6d6;
+  --heat-0-ink: #8e1313;
+  --heat-1: #fbe7c7;
+  --heat-1-ink: #7a5200;
+  --heat-2: #dff0dc;
+  --heat-2-ink: #2c6b25;
+  --heat-3: #bee3b7;
+  --heat-3-ink: #1d5518;
+
+  --offline: #8a6d00;
+  --offline-wash: #fff8d6;
+  --sync-ok: #0f7a4a;
+
+  --r-sm: 4px;
+  --r-md: 8px;
+  --r-lg: 12px;
+  --r-xl: 18px;
+  --r-pill: 999px;
+  --shadow-card: 0 1px 2px rgba(27, 37, 52, 0.06), 0 1px 3px rgba(27, 37, 52, 0.04);
+  --shadow-pad: 0 -8px 24px rgba(27, 37, 52, 0.1);
+}
+
+/* Same names, re-valued. No component knows which theme is active. */
+[data-theme='dark'] {
+  --bg-canvas: #0a0e14;
+  --bg-app: #0f141b;
+  --bg-surface: #171f29;
+  --bg-sunken: #0b1017;
+  --bg-key: #1e2833;
+  --bg-key-alt: #161e27;
+
+  --text-1: #e9eff7;
+  --text-2: #93a4b8;
+  --text-3: #6b7c91;
+  --text-inv: #0b1017;
+
+  --border: #26313d;
+  --border-strong: #3a4856;
+
+  --accent: #3d8bfa;
+  --accent-press: #1673f6;
+  --accent-wash: #132741;
+  --accent-ink: #08111c;
+  --brand-deep: #7d63dc;
+
+  --flow-in: #4fc98c;
+  --flow-in-wash: #0e2a1e;
+  --flow-out: #f0a356;
+  --flow-out-wash: #2e1d0b;
+
+  --ok: #49b83f;
+  --ok-wash: #132c12;
+  --warn: #e7c33a;
+  --warn-wash: #2b2409;
+  --bad: #f0736f;
+  --bad-wash: #2e1213;
+
+  --heat-0: #4a1b1b;
+  --heat-0-ink: #f0a9a6;
+  --heat-1: #463516;
+  --heat-1-ink: #efc98a;
+  --heat-2: #1b3a20;
+  --heat-2-ink: #8fd79a;
+  --heat-3: #255b2c;
+  --heat-3-ink: #c4efc9;
+
+  --offline: #e7c33a;
+  --offline-wash: #2b2409;
+  --sync-ok: #4fc98c;
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-pad: 0 -8px 24px rgba(0, 0, 0, 0.45);
+}
+
+/* "Auto" follows the device, unless an explicit choice has stamped data-theme. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']):not([data-theme='dark']) {
+    --bg-canvas: #0a0e14;
+    --bg-app: #0f141b;
+    --bg-surface: #171f29;
+    --bg-sunken: #0b1017;
+    --bg-key: #1e2833;
+    --bg-key-alt: #161e27;
+    --text-1: #e9eff7;
+    --text-2: #93a4b8;
+    --text-3: #6b7c91;
+    --text-inv: #0b1017;
+    --border: #26313d;
+    --border-strong: #3a4856;
+    --accent: #3d8bfa;
+    --accent-press: #1673f6;
+    --accent-wash: #132741;
+    --accent-ink: #08111c;
+    --brand-deep: #7d63dc;
+    --flow-in: #4fc98c;
+    --flow-in-wash: #0e2a1e;
+    --flow-out: #f0a356;
+    --flow-out-wash: #2e1d0b;
+    --ok: #49b83f;
+    --ok-wash: #132c12;
+    --warn: #e7c33a;
+    --warn-wash: #2b2409;
+    --bad: #f0736f;
+    --bad-wash: #2e1213;
+    --heat-0: #4a1b1b;
+    --heat-0-ink: #f0a9a6;
+    --heat-1: #463516;
+    --heat-1-ink: #efc98a;
+    --heat-2: #1b3a20;
+    --heat-2-ink: #8fd79a;
+    --heat-3: #255b2c;
+    --heat-3-ink: #c4efc9;
+    --offline: #e7c33a;
+    --offline-wash: #2b2409;
+    --sync-ok: #4fc98c;
+    --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4);
+    --shadow-pad: 0 -8px 24px rgba(0, 0, 0, 0.45);
+  }
+}
+
+/*
+ * `inline` compiles each utility to the var() reference itself rather than its
+ * resolved value -- so changing a token at runtime repaints the app with no
+ * rebuild, in both themes.
+ */
+@theme inline {
+  --color-canvas: var(--bg-canvas);
+  --color-app: var(--bg-app);
+  --color-surface: var(--bg-surface);
+  --color-sunken: var(--bg-sunken);
+  --color-key: var(--bg-key);
+  --color-key-alt: var(--bg-key-alt);
+
+  --color-ink: var(--text-1);
+  --color-ink-2: var(--text-2);
+  --color-ink-3: var(--text-3);
+  --color-ink-inv: var(--text-inv);
+
+  --color-hairline: var(--border);
+  --color-hairline-strong: var(--border-strong);
+
+  --color-accent: var(--accent);
+  --color-accent-press: var(--accent-press);
+  --color-accent-wash: var(--accent-wash);
+  --color-accent-ink: var(--accent-ink);
+  --color-brand-deep: var(--brand-deep);
+
+  --color-flow-in: var(--flow-in);
+  --color-flow-in-wash: var(--flow-in-wash);
+  --color-flow-out: var(--flow-out);
+  --color-flow-out-wash: var(--flow-out-wash);
+
+  --color-ok: var(--ok);
+  --color-ok-wash: var(--ok-wash);
+  --color-warn: var(--warn);
+  --color-warn-wash: var(--warn-wash);
+  --color-bad: var(--bad);
+  --color-bad-wash: var(--bad-wash);
+  --color-offline: var(--offline);
+  --color-offline-wash: var(--offline-wash);
+  --color-sync-ok: var(--sync-ok);
+
+  --radius-sm: var(--r-sm);
+  --radius-md: var(--r-md);
+  --radius-lg: var(--r-lg);
+  --radius-xl: var(--r-xl);
+
+  --font-sans: var(--font-sans);
+  --font-cond: var(--font-cond);
+  --font-mono: var(--font-mono);
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  background: var(--bg-app);
+  color: var(--text-1);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
+}
+
+/* Totals and screen titles carry the condensed face. */
+.cond {
+  font-family: var(--font-cond);
+}
+
+/* Money never misaligns in a column. */
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-card);
+}
+
+/* The invoice is the only thing that should reach paper, and it goes black on white. */
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #fff;
+    color: #000;
+    font-size: 11px;
+  }
+  .print-sheet {
+    box-shadow: none !important;
+    border: 0 !important;
+  }
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+}
