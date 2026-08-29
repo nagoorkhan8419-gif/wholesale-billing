@@ -53,12 +53,15 @@ export default defineConfig({
         start_url: '/',
         display: 'standalone',
         background_color: brandFile.theme.bg,
-        theme_color: brandFile.theme.primary,
+        // Matches the icon, so the splash and status bar read as one thing.
+        theme_color: brandFile.theme.accent,
         icons: [
-          { src: '/brand/icon-192.png', sizes: '192x192', type: 'image/png' },
-          { src: '/brand/icon-512.png', sizes: '512x512', type: 'image/png' },
+          { src: '/brand/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: '/brand/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          // A separate artwork with the safe-zone padding Android needs, rather
+          // than the square one re-labelled -- otherwise the launcher crops it.
           {
-            src: '/brand/icon-512.png',
+            src: '/brand/icon-maskable-512.png',
             sizes: '512x512',
             type: 'image/png',
             purpose: 'maskable',

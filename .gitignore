@@ -21,3 +21,9 @@ ui-debug.log
 *.njsproj
 *.sln
 *.sw?
+
+# Android signing material — losing or leaking these is unrecoverable
+*.keystore
+*.jks
+android/
+twa-manifest.json

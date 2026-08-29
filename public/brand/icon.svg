@@ -1,4 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="14" fill="#3C229D"/>
-  <path d="M18 22h28M18 32h28M18 42h18" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Al Leaf">
+  <defs>
+    <!-- Veins are clipped to the blade so no stroke escapes the leaf. -->
+    <clipPath id="blade">
+      <path d="M368 128c0 132-84 216-196 216-20 0-36-2-52-7 8-118 96-198 210-207 14-1 27-2 38-2z"/>
+    </clipPath>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="#0F7A4A"/>
+  <path d="M368 128c0 132-84 216-196 216-20 0-36-2-52-7 8-118 96-198 210-207 14-1 27-2 38-2z" fill="#BEE3B7"/>
+  <g clip-path="url(#blade)" stroke="#0F7A4A" fill="none" stroke-linecap="round">
+    <path d="M368 128C286 176 208 258 152 372" stroke-width="20"/>
+    <path d="M304 172c-36 8-70 28-98 56" stroke-width="13"/>
+    <path d="M268 258c-32 10-60 28-82 56" stroke-width="13"/>
+  </g>
 </svg>

@@ -56,7 +56,7 @@ const en = {
   'login.createOwner': 'Create owner account',
   'login.setup': 'Set up the owner account',
   'login.firstAccount': 'This is the first account. It gets full access.',
-  'login.worksOffline': 'Works offline once signed in',
+  'login.worksOffline': 'Works with or without internet once you sign in',
 
   // billing
   'bill.newSale': 'New sale bill',
@@ -380,7 +380,7 @@ const ta: Partial<Record<TKey, string>> = {
   'login.createOwner': 'உரிமையாளர் கணக்கை உருவாக்கு',
   'login.setup': 'உரிமையாளர் கணக்கை அமைக்கவும்',
   'login.firstAccount': 'இது முதல் கணக்கு. இதற்கு முழு அனுமதி உண்டு.',
-  'login.worksOffline': 'ஒருமுறை உள்நுழைந்தால் இணையம் இல்லாமலும் வேலை செய்யும்',
+  'login.worksOffline': 'ஒருமுறை உள்நுழைந்தால் இணையம் இருந்தாலும் இல்லாவிட்டாலும் வேலை செய்யும்',
 
   'bill.newSale': 'புதிய விற்பனை பில்',
   'bill.newPurchase': 'புதிய கொள்முதல் பில்',
@@ -686,7 +686,7 @@ const taLatn: Partial<Record<TKey, string>> = {
   'login.createOwner': 'Owner account uruvaakku',
   'login.setup': 'Owner account-a amaikkavum',
   'login.firstAccount': 'Idhu mudhal account. Idhukku full access irukkum.',
-  'login.worksOffline': 'Oru murai ulnuzhainja, internet illaamalum velai seiyum',
+  'login.worksOffline': 'Oru murai ulnuzhainja, internet irundhaalum illaattiyum velai seiyum',
 
   'bill.newSale': 'Pudhu sales bill',
   'bill.newPurchase': 'Pudhu purchase bill',
