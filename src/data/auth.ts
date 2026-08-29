@@ -15,6 +15,8 @@
 import {
   connectAuthEmulator,
   createUserWithEmailAndPassword,
+  EmailAuthProvider,
+  reauthenticateWithCredential,
   signInWithEmailAndPassword,
   signOut as fbSignOut,
   updatePassword,
@@ -248,10 +250,61 @@ export async function createStaffUser(args: {
   }
 }
 
-/** Changes the signed-in user's own PIN. */
-export async function changePin(newPin: string): Promise<void> {
-  if (!auth.currentUser) throw new AuthError('Not signed in', 'auth/no-user')
-  await updatePassword(auth.currentUser, pinToPassword(newPin))
+/**
+ * Changes the signed-in user's own PIN or password.
+ *
+ * Re-authenticates first with the current secret. Firebase requires a recent
+ * login before a password change, and asking for the current one is the right
+ * check anyway: without it, an unattended unlocked phone is enough to lock the
+ * real owner out of their own shop.
+ *
+ * Note there is deliberately no admin-resets-someone-else's-PIN function.
+ * Firebase only allows that from the Admin SDK, which needs a server, and the
+ * free plan has none. See resetGuidance() for the honest workaround.
+ */
+export async function changeOwnSecret(
+  currentSecret: string,
+  newSecret: string,
+): Promise<void> {
+  const user = auth.currentUser
+  if (!user?.email) throw new AuthError('Not signed in', 'auth/no-user')
+
+  try {
+    await reauthenticateWithCredential(
+      user,
+      EmailAuthProvider.credential(user.email, pinToPassword(currentSecret)),
+    )
+  } catch (e) {
+    const code = (e as { code?: string }).code ?? 'unknown'
+    if (code === 'auth/invalid-credential' || code === 'auth/wrong-password') {
+      throw new AuthError('That is not your current PIN or password.', code)
+    }
+    throw new AuthError(friendly(code), code)
+  }
+
+  try {
+    await updatePassword(user, pinToPassword(newSecret))
+  } catch (e) {
+    const code = (e as { code?: string }).code ?? 'unknown'
+    throw new AuthError(friendly(code, 'create'), code)
+  }
+}
+
+/**
+ * What an owner can actually do when someone forgets their PIN.
+ *
+ * Nothing in this app can reset it. Firebase exposes that only through the
+ * Admin SDK (server-side), and password-reset emails cannot help either,
+ * because sign-in identities here are synthetic addresses that receive no mail.
+ * Saying so plainly beats a button that looks like it should work.
+ */
+export function resetGuidance(): string {
+  return (
+    'PINs cannot be reset from inside the app — only the person who knows the ' +
+    'current one can change it, under Me. If it is genuinely forgotten, switch ' +
+    'that account off and create a new one with a different phone number. ' +
+    'Their past bills stay in the shop records under the old account.'
+  )
 }
 
 /** Suggests the next free series prefix: A, B, C... */

@@ -54,6 +54,19 @@ export function createUserProfile(
   return setDoc(doc(db, COL.users, uid), profile)
 }
 
+/**
+ * Name and phone as DISPLAYED. Changing the phone here does not change how they
+ * sign in -- the sign-in identity is fixed when the account is created, because
+ * Firebase Auth owns it and there is no server to migrate it.
+ */
+export function updateUserDetails(
+  actorUid: string,
+  targetUid: string,
+  patch: { displayName?: string; email?: string; invoiceSeriesPrefix?: string },
+) {
+  return updateDoc(doc(db, COL.users, targetUid), { ...patch, ...touch(actorUid) })
+}
+
 export function setUserRole(actorUid: string, targetUid: string, role: Role) {
   return updateDoc(doc(db, COL.users, targetUid), { role, ...touch(actorUid) })
 }

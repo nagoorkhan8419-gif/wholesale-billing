@@ -1,7 +1,7 @@
 {
   "id": "default",
-  "name": "StockBook",
-  "legalName": "",
+  "name": "Al Leaf",
+  "legalName": "Al Leaf",
   "tagline": "Stock, billing & parties",
   "logo": "/brand/logo.svg",
   "theme": {
@@ -38,12 +38,12 @@
     "parties": true
   },
   "firebase": {
-    "apiKey": "",
-    "authDomain": "",
-    "projectId": "",
-    "storageBucket": "",
-    "messagingSenderId": "",
-    "appId": ""
+    "apiKey": "AIzaSyAlQmVEFFJBtwCmtqHm3Z5m2rsxRJ77ZP4",
+    "authDomain": "al-leaf.firebaseapp.com",
+    "projectId": "al-leaf",
+    "storageBucket": "al-leaf.firebasestorage.app",
+    "messagingSenderId": "626529569848",
+    "appId": "1:626529569848:web:7385f370731e032330aacd"
   },
   "sizePresets": {
     "Letter": [

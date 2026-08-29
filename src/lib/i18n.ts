@@ -336,6 +336,18 @@ const en = {
   'more.notYours': "Dashboard, profit, margins, stock value, shop-wide totals, expenses and accounts are the owner's. Those screens are not part of your app.",
   'more.syncAll': 'everything uploaded',
   'more.syncPending': 'saved here, waiting to upload',
+  'user.edit': 'Edit',
+  'user.editUser': 'Edit user',
+  'user.displayName': 'Name shown in the app',
+  'user.phoneShown': 'Phone shown in the app',
+  'user.phoneNote': 'Changing this does not change how they sign in.',
+  'user.changeMine': 'Change my PIN or password',
+  'user.currentSecret': 'Current PIN or password',
+  'user.newSecret': 'New PIN or password',
+  'user.confirmSecret': 'Type it again',
+  'user.changed': 'Changed. Use the new one next time you sign in.',
+  'user.forgotHeading': 'If someone forgets their PIN',
+  'user.saveChanges': 'Save changes',
 } satisfies Dict
 
 export type TKey = keyof typeof en
@@ -631,6 +643,18 @@ const ta: Partial<Record<TKey, string>> = {
   'more.notYours': 'முகப்பு, லாபம், விலை வித்தியாசம், இருப்பு மதிப்பு, கடையின் மொத்தம், செலவு, கணக்குகள் — இவை உரிமையாளருடையவை. அந்த திரைகள் உங்கள் ஆப்பில் இல்லை.',
   'more.syncAll': 'அனைத்தும் பதிவேற்றப்பட்டது',
   'more.syncPending': 'இங்கே சேமித்தது, பதிவேற்ற காத்திருக்கிறது',
+  'user.edit': 'திருத்து',
+  'user.editUser': 'பயனரைத் திருத்து',
+  'user.displayName': 'ஆப்பில் காட்டப்படும் பெயர்',
+  'user.phoneShown': 'ஆப்பில் காட்டப்படும் எண்',
+  'user.phoneNote': 'இதை மாற்றினால் உள்நுழையும் முறை மாறாது.',
+  'user.changeMine': 'என் ரகசிய எண்ணை மாற்று',
+  'user.currentSecret': 'தற்போதைய ரகசிய எண்',
+  'user.newSecret': 'புதிய ரகசிய எண்',
+  'user.confirmSecret': 'மீண்டும் தட்டச்சு செய்யவும்',
+  'user.changed': 'மாற்றப்பட்டது. அடுத்த முறை புதியதைப் பயன்படுத்தவும்.',
+  'user.forgotHeading': 'ரகசிய எண்ணை மறந்துவிட்டால்',
+  'user.saveChanges': 'மாற்றங்களைச் சேமி',
 }
 
 /** Tamil in Latin script -- how a lot of people actually type on a phone. */
@@ -925,6 +949,18 @@ const taLatn: Partial<Record<TKey, string>> = {
   'more.notYours': 'Mugappu, laabam, margin, iruppu madhippu, kadaioda motham, selavu, kanakkugal — idhellaam owner-oda. Andha screens unga app-la illa.',
   'more.syncAll': 'ellaam upload aachu',
   'more.syncPending': 'inga semichaachu, upload aaga kaathirukku',
+  'user.edit': 'Thiruthu',
+  'user.editUser': 'Payanara thiruthu',
+  'user.displayName': 'App-la kaattapadum peyar',
+  'user.phoneShown': 'App-la kaattapadum number',
+  'user.phoneNote': 'Idha maathina ulnuzhaira murai maaraadhu.',
+  'user.changeMine': 'En PIN-a maathu',
+  'user.currentSecret': 'Ippothaiya PIN illa password',
+  'user.newSecret': 'Pudhu PIN illa password',
+  'user.confirmSecret': 'Meendum type pannunga',
+  'user.changed': 'Maathiyaachu. Adutha murai pudhusa use pannunga.',
+  'user.forgotHeading': 'PIN marandhuduna',
+  'user.saveChanges': 'Maatrangala semi',
 }
 
 const DICTS: Record<Lang, Partial<Record<TKey, string>>> = {

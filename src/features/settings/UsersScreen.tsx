@@ -14,10 +14,11 @@ import {
   createStaffUser,
   isValidPhone,
   nextSeriesPrefix,
+  resetGuidance,
 } from '../../data/auth'
-import { setUserActive, setUserRole } from '../../data/users'
+import { setUserActive, setUserRole, updateUserDetails } from '../../data/users'
 import { useApp, useT } from '../../store'
-import type { Role } from '../../data/schema'
+import type { Role, User } from '../../data/schema'
 
 export default function UsersScreen() {
   const navigate = useNavigate()
@@ -26,6 +27,7 @@ export default function UsersScreen() {
   const users = useApp((s) => s.users)
   const me = useApp((s) => s.profile)
   const [addOpen, setAddOpen] = useState(false)
+  const [editing, setEditing] = useState<User | null>(null)
 
   const sorted = [...users].sort((a, b) =>
     a.role === b.role ? a.displayName.localeCompare(b.displayName) : a.role === 'admin' ? -1 : 1,
@@ -93,6 +95,12 @@ export default function UsersScreen() {
                   ]}
                 />
                 <button
+                  onClick={() => setEditing(u)}
+                  className="rounded-lg bg-sunken px-3 text-[13px] text-ink-2"
+                >
+                  {t('user.edit')}
+                </button>
+                <button
                   onClick={() => setUserActive(me.uid, u.uid, !u.active)}
                   className="rounded-lg px-3 text-[13px]"
                   style={{
@@ -121,6 +129,12 @@ export default function UsersScreen() {
         </p>
       </div>
 
+      <EditUserSheet
+        user={editing}
+        onClose={() => setEditing(null)}
+        actorUid={me?.uid ?? ''}
+      />
+
       <AddUserSheet
         open={addOpen}
         onClose={() => setAddOpen(false)}
@@ -129,6 +143,75 @@ export default function UsersScreen() {
         usedPrefixes={users.map((u) => u.invoiceSeriesPrefix)}
       />
     </div>
+  )
+}
+
+/**
+ * Name and phone as SHOWN. The sign-in identity is fixed when Firebase Auth
+ * creates the account and there is no server to migrate it, so this screen says
+ * that plainly rather than letting someone change a phone number and then find
+ * the old one still signs in.
+ */
+function EditUserSheet({
+  user,
+  onClose,
+  actorUid,
+}: {
+  user: User | null
+  onClose: () => void
+  actorUid: string
+}) {
+  const t = useT()
+  const [name, setName] = useState('')
+  const [phone, setPhone] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  // Reset the fields whenever a different user is opened.
+  const [loadedFor, setLoadedFor] = useState<string | null>(null)
+  if (user && loadedFor !== user.id) {
+    setLoadedFor(user.id)
+    setName(user.displayName)
+    setPhone(user.email)
+  }
+
+  if (!user) return null
+
+  return (
+    <Sheet open={!!user} onClose={onClose} title={t('user.editUser')}>
+      <div className="space-y-3 p-4">
+        <Input
+          label={t('user.displayName')}
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+        />
+        <Input
+          label={t('user.phoneShown')}
+          inputMode="numeric"
+          value={phone}
+          onChange={(e) => setPhone(e.target.value)}
+          hint={t('user.phoneNote')}
+        />
+        <Button
+          className="w-full"
+          disabled={busy || !name.trim()}
+          onClick={async () => {
+            setBusy(true)
+            try {
+              await updateUserDetails(actorUid, user.uid, {
+                displayName: name.trim(),
+                email: phone.trim(),
+              })
+              onClose()
+            } finally {
+              setBusy(false)
+            }
+          }}
+        >
+          {busy ? '…' : t('user.saveChanges')}
+        </Button>
+        <p className="text-[12px] text-ink-3">{resetGuidance()}</p>
+      </div>
+    </Sheet>
   )
 }
 

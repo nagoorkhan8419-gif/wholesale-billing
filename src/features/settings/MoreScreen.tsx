@@ -2,7 +2,9 @@ import { useNavigate } from 'react-router-dom'
 import { Button, SectionLabel } from '../../components/ui'
 import { can } from '../../data/users'
 import { signOut } from '../../data/auth'
+import { useState } from 'react'
 import { useApp, useT } from '../../store'
+import ChangeSecret from './ChangeSecret'
 
 /** The manager's "Me" tab and the owner's "More" tab are the same screen with
  *  a different list -- the entries an owner sees simply are not built into the
@@ -10,6 +12,7 @@ import { useApp, useT } from '../../store'
 export default function MoreScreen() {
   const navigate = useNavigate()
   const t = useT()
+  const [secretOpen, setSecretOpen] = useState(false)
   const profile = useApp((s) => s.profile)
   const org = useApp((s) => s.org)
   const sync = useApp((s) => s.sync)
@@ -67,11 +70,16 @@ export default function MoreScreen() {
         </div>
       </div>
 
-      <div className="px-4 pt-6">
+      <div className="space-y-2 px-4 pt-6">
+        <Button variant="ghost" className="w-full" onClick={() => setSecretOpen(true)}>
+          {t('user.changeMine')}
+        </Button>
         <Button variant="ghost" className="w-full" onClick={() => signOut()}>
           {t('action.signOut')}
         </Button>
       </div>
+
+      <ChangeSecret open={secretOpen} onClose={() => setSecretOpen(false)} />
     </div>
   )
 }
