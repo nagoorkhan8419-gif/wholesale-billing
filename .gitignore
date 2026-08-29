@@ -27,3 +27,24 @@ ui-debug.log
 *.jks
 android/
 twa-manifest.json
+
+android.keystore
+KEYSTORE-PASSWORD.txt
+.bubblewrap/
+
+# Bubblewrap build output — regenerate with `bubblewrap build`
+app-release*.apk
+app-release*.aab
+app-release*.idsig
+app/
+gradle/
+gradlew
+gradlew.bat
+build.gradle
+settings.gradle
+gradle.properties
+store_icon.png
+.gradle/
+
+build/
+manifest-checksum.txt

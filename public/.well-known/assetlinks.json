@@ -1,11 +1,13 @@
 [
   {
-    "relation": ["delegate_permission/common.handle_all_urls"],
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
     "target": {
       "namespace": "android_app",
       "package_name": "app.alleaf.twa",
       "sha256_cert_fingerprints": [
-        "REPLACE_WITH_YOUR_SIGNING_KEY_SHA256"
+        "E7:F4:54:B3:58:86:A7:B8:DC:FF:4B:31:BD:BD:DC:AE:A4:AE:F8:BD:45:E4:E3:53:19:14:8E:1F:99:E4:E4:E3"
       ]
     }
   }
